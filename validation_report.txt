@@ -1,0 +1,313 @@
+LIFELINE validation report
+Validator: validator/validate.py (rules V1-V8 of Section 4)
+
+==============================================================================
+1. cases.xlsx - full validation, 50 cases
+==============================================================================
+GLOBAL PASS
+10-00 PASS
+10-01 PASS
+10-02 PASS
+10-03 PASS
+10-04 PASS
+10-05 PASS
+10-06 PASS
+10-07 PASS
+10-08 PASS
+10-09 PASS
+10-10 PASS
+10-11 PASS
+10-12 PASS
+10-13 PASS
+10-14 PASS
+10-15 PASS
+10-16 PASS
+10-17 PASS
+10-18 PASS
+10-19 PASS
+10-20 PASS
+10-21 PASS
+10-22 PASS
+10-23 PASS
+10-24 PASS
+10-25 PASS
+10-26 PASS
+10-27 PASS
+10-28 PASS
+10-29 PASS
+10-30 PASS
+10-31 PASS
+10-32 PASS
+10-33 PASS
+10-34 PASS
+10-35 PASS
+10-36 PASS
+10-37 PASS
+10-38 PASS
+10-39 PASS
+10-40 PASS
+10-41 PASS
+10-42 PASS
+10-43 PASS
+10-44 PASS
+10-45 PASS
+10-46 PASS
+10-47 PASS
+10-48 PASS
+10-49 PASS
+SUMMARY: 50/50 cases PASS, global rules PASS
+RESULT: PASS for all 50 cases
+
+==============================================================================
+2. valid test cases (validator/tests/) - must PASS
+==============================================================================
+valid_10-03.xlsx: PASS  (the unchanged case 10-03 cut out of cases.xlsx)
+valid_10-26.xlsx: PASS  (the unchanged case 10-26 cut out of cases.xlsx)
+valid_10-46.xlsx: PASS  (the unchanged case 10-46 cut out of cases.xlsx)
+valid_10-47.xlsx: PASS  (the unchanged case 10-47 cut out of cases.xlsx)
+valid_10-48.xlsx: PASS  (the unchanged case 10-48 cut out of cases.xlsx)
+valid_10-49.xlsx: PASS  (the unchanged case 10-49 cut out of cases.xlsx)
+
+==============================================================================
+3. broken copies - every one must be REJECTED (44 copies)
+==============================================================================
+broken_10-03_capacity_too_big.xlsx
+    broken : capacity set to 10 x total crate weight
+    expect : rule V2
+    result : REJECTED
+      [V2] capacity 1970 is not 10%..70% of total crate weight 197 (and >= 1)
+      [V5] claim cargo_opt = 544 but exhaustive search gives 960
+broken_10-03_serial_7_digits.xlsx
+    broken : a crate serial has only 7 digits
+    expect : rule V2
+    result : REJECTED
+      [V2] serial is not an 8-digit integer (1 row)
+broken_10-03_duplicate_crate_id.xlsx
+    broken : crate_id repeated
+    expect : rule V3
+    result : REJECTED
+      [V3] crate_id is not 1, 2, 3, ...
+broken_10-03_road_to_missing_location.xlsx
+    broken : road end points to location 999
+    expect : rule V3
+    result : REJECTED
+      [V3] a road end refers to a location that does not exist
+broken_10-03_disconnected_network.xlsx
+    broken : an extra location with no road
+    expect : rule V4
+    result : REJECTED
+      [V4] the network is not connected before closures
+broken_10-03_waves_not_disjoint.xlsx
+    broken : one road closed in two waves
+    expect : rule V4
+    result : REJECTED
+      [V4] waves are not disjoint (a road is closed twice)
+broken_10-03_pattern_count_wrong.xlsx
+    broken : occurrence count of pattern 0 is one too high
+    expect : rule V5
+    result : REJECTED
+      [V5] occurrence count is wrong for pattern_no [0]
+broken_10-03_edit_bound_below_truth.xlsx
+    broken : edit_bound set to 0
+    expect : rule V5
+    result : REJECTED
+      [V5] edit_bound 0 is not within [true edit distance 1, 33]
+broken_10-03_claim_cargo_wrong.xlsx
+    broken : cargo_opt claimed one too high
+    expect : rule V5
+    result : REJECTED
+      [V5] claim cargo_opt = 545 but exhaustive search gives 544
+broken_10-03_claim_window_value_wrong.xlsx
+    broken : window_value_opt claimed one too low
+    expect : rule V5
+    result : REJECTED
+      [V5] claim window_value_opt = 282 but exhaustive search gives 283
+broken_10-03_tour_not_permutation.xlsx
+    broken : a site is visited twice in the planted tour
+    expect : rule V6
+    result : REJECTED
+      [V6] the planted tour is not a permutation of all sites starting at site 0
+broken_10-03_tour_length_wrong.xlsx
+    broken : tour_length is one too long
+    expect : rule V6
+    result : REJECTED
+      [V6] tour_length 1847 but the closed Manhattan length is 1846
+broken_10-03_cover_node_missing.xlsx
+    broken : one node removed from the planted cover
+    expect : rule V6
+    result : REJECTED
+      [V6] cover has 3 (distinct 3) nodes but sensor_k = 4
+      [V6] the planted cover misses 2 sensor edge(s)
+broken_10-03_planted_assignment_violates_rule.xlsx
+    broken : one planted switch flipped
+    expect : rule V6
+    result : REJECTED
+      [V6] the planted assignment violates 1 safety rule(s)
+broken_10-03_rations_target_wrong.xlsx
+    broken : rations_target is one too high
+    expect : rule V6
+    result : REJECTED
+      [V6] planted rations add up to 1753, rations_target is 1754
+broken_10-03_signature_no_rare_crates.xlsx
+    broken : scenario 4 without any rare (cat 4) crate
+    expect : rule V7
+    result : REJECTED
+      [V7] S4: rare crates (cat 4) are under 10%
+broken_10-03_header_renamed.xlsx
+    broken : column 'weight' renamed to 'wt' in crates
+    expect : rule V1
+    result : REJECTED
+      [V1] crates: header row ['case_id', 'crate_id', 'cat', 'wt', 'value', 'expiry', 'serial'] is not ['case_id', 'crate_id', 'cat', 'weight', 'value', 'expiry', 'serial']
+broken_10-03_non_ascii_text.xlsx
+    broken : a non-ASCII letter in a report
+    expect : rule V1
+    result : REJECTED
+      [V1] radio_reports: 1 non-ASCII text cells
+      [V5] a report uses symbols outside the alphabet
+      [V5] edit_bound 1 is not within [true edit distance 2, 33]
+broken_10-03_formula_cell.xlsx
+    broken : a text cell holding a formula
+    expect : rule V1
+    result : REJECTED
+      [V1] radio_reports: 1 formula cells
+      [V5] a report uses symbols outside the alphabet
+      [V2] report length (4, 16) outside (10, 30)
+      [V5] edit_bound 1 is not within [true edit distance 16, 20]
+broken_10-03_rows_unsorted.xlsx
+    broken : two crate rows swapped
+    expect : rule V1
+    result : REJECTED
+      [V1] crates: rows are not sorted by case_id and second column
+      [V3] crate_id is not 1, 2, 3, ...
+broken_10-03_wrong_scenario.xlsx
+    broken : scenario column says 5 for case 03
+    expect : rule V1
+    result : REJECTED
+      [V1] scenario 5 should be 4
+broken_10-26_log_uses_few_symbols.xlsx
+    broken : scenario 3 log restricted to 12 symbols
+    expect : rule V7
+    result : REJECTED
+      [V5] occurrence count is wrong for pattern_no [1, 3, 4]
+      [V5] need at least two patterns that occur and at least one that does not
+      [V7] S3: the log uses only 12 of 38 symbols, need 30
+broken_10-26_windows_do_not_overlap.xlsx
+    broken : all windows shortened to 5 minutes
+    expect : rule V7
+    result : REJECTED
+      [V7] S3: windows overlap only 0.95 others on average, need 2
+broken_10-26_no_shelters.xlsx
+    broken : every shelter turned into a hospital
+    expect : rule V7
+    result : REJECTED
+      [V3] there must be at least one shelter (S) and one hospital (H)
+      [V7] S3: fewer than 25% of locations are shelters
+broken_10-26_too_few_waves.xlsx
+    broken : only two closure waves left
+    expect : rule V7
+    result : REJECTED
+      [V7] S3: only 2 waves, need at least 3
+broken_10-26_too_few_safety_rules.xlsx
+    broken : rules per switch reduced to 1.0
+    expect : rule V2
+    result : REJECTED
+      [V2] rules per switch 1.00 outside 2.0..6.0
+broken_10-26_alarm_rate_too_high.xlsx
+    broken : all alarms in tick 0
+    expect : rule V2
+    result : REJECTED
+      [V2] alarms per tick 233.000 outside 1.2..1.8
+broken_10-26_pattern_row_missing.xlsx
+    broken : only five radio patterns
+    expect : rule V5
+    result : REJECTED
+      [V3] pattern_no is not 0..5 (exactly six patterns)
+      [V5] pattern lengths are not 2, 4, 8, 12, 20, 40 in order
+broken_10-26_capacity_zero.xlsx
+    broken : capacity is 0
+    expect : rule V2
+    result : REJECTED
+      [V2] capacity 0 is not 10%..70% of total crate weight 556 (and >= 1)
+broken_10-26_duplicate_target.xlsx
+    broken : target_1 equals target_0
+    expect : rule V3
+    result : REJECTED
+      [V3] the three targets are not distinct
+broken_10-26_target_is_hq.xlsx
+    broken : target_0 is the HQ
+    expect : rule V3
+    result : REJECTED
+      [V3] target 0 is not an existing shelter or hospital other than the HQ
+broken_10-26_hq_not_depot.xlsx
+    broken : location 0 is a shelter
+    expect : rule V3
+    result : REJECTED
+      [V3] location 0 is not the HQ (type D, penalty 0)
+broken_10-26_window_start_after_finish.xlsx
+    broken : a window with start = finish
+    expect : rule V2
+    result : REJECTED
+      [V2] window not 0 <= start < finish <= 1440 (1 row)
+      [V2] window duration outside 5..480 (1 row)
+broken_10-26_duplicate_site.xlsx
+    broken : two sites with equal coordinates
+    expect : rule V2
+    result : REJECTED
+      [V2] two sites are equal
+broken_10-26_drum_prices_proportional.xlsx
+    broken : price = 2 x length for every length
+    expect : rule V2
+    result : REJECTED
+      [V2] drum prices are all proportional to length
+broken_10-26_edit_bound_above_limit.xlsx
+    broken : edit_bound above len(a)+len(b)
+    expect : rule V5
+    result : REJECTED
+      [V5] edit_bound 67 is not within [true edit distance 7, 66]
+broken_10-26_log_part_too_long.xlsx
+    broken : a log part with more than 10,000 symbols
+    expect : rule V5
+    result : REJECTED
+      [V5] a log part is empty or longer than 10,000 symbols
+      [V2] log length 15273 outside (2000, 10000)
+broken_10-26_repeated_road_pair.xlsx
+    broken : two roads join the same pair
+    expect : rule V3
+    result : REJECTED
+      [V3] a pair of locations is joined by more than one road
+broken_10-26_invalid_penalty.xlsx
+    broken : penalty 3 is not in {0,1,2,4,6}
+    expect : rule V2
+    result : REJECTED
+      [V2] penalty not in {0,1,2,4,6} (1 row)
+broken_10-46_order_not_monotone.xlsx
+    broken : weight, expiry and serial swapped between two crates (only 0-2 fields monotone)
+    expect : rule V8
+    result : REJECTED
+      [V8] trap 46: only 1 of 5 fields are monotone in crate_id order (['value'])
+broken_10-46_tour_longer_than_nearest_neighbour.xlsx
+    broken : planted tour is 0,1,2,... (valid length, but longer than the nearest-neighbour tour)
+    expect : rule V6
+    result : REJECTED
+      [V6] planted tour (288108) is longer than the nearest-neighbour tour (23614)
+broken_10-47_greedy_is_good_enough.xlsx
+    broken : every crate has value 100: density order is then optimal, the trap is gone
+    expect : rule V8
+    result : REJECTED
+      [V8] trap 47: density-greedy reaches 100% of the best value, need at most 60%
+broken_10-48_shortest_is_cheapest.xlsx
+    broken : all minutes 1 and all penalties 0: fewest roads is always cheapest
+    expect : rule V8
+    result : REJECTED
+      [V8] trap 48: no target has fewest-roads cost >= 1.5 x cheapest cost
+broken_10-49_log_not_repetitive.xlsx
+    broken : log replaced by random symbols (no repeated block)
+    expect : rule V8
+    result : REJECTED
+      [V5] occurrence count is wrong for pattern_no [0, 1]
+      [V5] need at least two patterns that occur and at least one that does not
+      [V8] trap 49: only 3% of the log repeats one block of <= 8 symbols
+      [V8] trap 49: only 0 patterns have a (length-1) prefix matching at half of all starts
+
+SUMMARY: 44/44 broken copies rejected (case 10-03: 21 breaks, case 10-26: 18 breaks, case 10-46: 2 breaks, case 10-47: 1 breaks, case 10-48: 1 breaks, case 10-49: 1 breaks)
+OVERALL: OK

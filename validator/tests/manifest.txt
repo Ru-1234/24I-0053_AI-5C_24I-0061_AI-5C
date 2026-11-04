@@ -1,0 +1,50 @@
+valid_10-03.xlsx|VALID|the unchanged case 10-03 cut out of cases.xlsx
+broken_10-03_capacity_too_big.xlsx|V2|capacity set to 10 x total crate weight
+broken_10-03_serial_7_digits.xlsx|V2|a crate serial has only 7 digits
+broken_10-03_duplicate_crate_id.xlsx|V3|crate_id repeated
+broken_10-03_road_to_missing_location.xlsx|V3|road end points to location 999
+broken_10-03_disconnected_network.xlsx|V4|an extra location with no road
+broken_10-03_waves_not_disjoint.xlsx|V4|one road closed in two waves
+broken_10-03_pattern_count_wrong.xlsx|V5|occurrence count of pattern 0 is one too high
+broken_10-03_edit_bound_below_truth.xlsx|V5|edit_bound set to 0
+broken_10-03_claim_cargo_wrong.xlsx|V5|cargo_opt claimed one too high
+broken_10-03_claim_window_value_wrong.xlsx|V5|window_value_opt claimed one too low
+broken_10-03_tour_not_permutation.xlsx|V6|a site is visited twice in the planted tour
+broken_10-03_tour_length_wrong.xlsx|V6|tour_length is one too long
+broken_10-03_cover_node_missing.xlsx|V6|one node removed from the planted cover
+broken_10-03_planted_assignment_violates_rule.xlsx|V6|one planted switch flipped
+broken_10-03_rations_target_wrong.xlsx|V6|rations_target is one too high
+broken_10-03_signature_no_rare_crates.xlsx|V7|scenario 4 without any rare (cat 4) crate
+broken_10-03_header_renamed.xlsx|V1|column 'weight' renamed to 'wt' in crates
+broken_10-03_non_ascii_text.xlsx|V1|a non-ASCII letter in a report
+broken_10-03_formula_cell.xlsx|V1|a text cell holding a formula
+broken_10-03_rows_unsorted.xlsx|V1|two crate rows swapped
+broken_10-03_wrong_scenario.xlsx|V1|scenario column says 5 for case 03
+valid_10-26.xlsx|VALID|the unchanged case 10-26 cut out of cases.xlsx
+broken_10-26_log_uses_few_symbols.xlsx|V7|scenario 3 log restricted to 12 symbols
+broken_10-26_windows_do_not_overlap.xlsx|V7|all windows shortened to 5 minutes
+broken_10-26_no_shelters.xlsx|V7|every shelter turned into a hospital
+broken_10-26_too_few_waves.xlsx|V7|only two closure waves left
+broken_10-26_too_few_safety_rules.xlsx|V2|rules per switch reduced to 1.0
+broken_10-26_alarm_rate_too_high.xlsx|V2|all alarms in tick 0
+broken_10-26_pattern_row_missing.xlsx|V5|only five radio patterns
+broken_10-26_capacity_zero.xlsx|V2|capacity is 0
+broken_10-26_duplicate_target.xlsx|V3|target_1 equals target_0
+broken_10-26_target_is_hq.xlsx|V3|target_0 is the HQ
+broken_10-26_hq_not_depot.xlsx|V3|location 0 is a shelter
+broken_10-26_window_start_after_finish.xlsx|V2|a window with start = finish
+broken_10-26_duplicate_site.xlsx|V2|two sites with equal coordinates
+broken_10-26_drum_prices_proportional.xlsx|V2|price = 2 x length for every length
+broken_10-26_edit_bound_above_limit.xlsx|V5|edit_bound above len(a)+len(b)
+broken_10-26_log_part_too_long.xlsx|V5|a log part with more than 10,000 symbols
+broken_10-26_repeated_road_pair.xlsx|V3|two roads join the same pair
+broken_10-26_invalid_penalty.xlsx|V2|penalty 3 is not in {0,1,2,4,6}
+valid_10-46.xlsx|VALID|the unchanged case 10-46 cut out of cases.xlsx
+broken_10-46_order_not_monotone.xlsx|V8|weight, expiry and serial swapped between two crates (only 0-2 fields monotone)
+broken_10-46_tour_longer_than_nearest_neighbour.xlsx|V6|planted tour is 0,1,2,... (valid length, but longer than the nearest-neighbour tour)
+valid_10-47.xlsx|VALID|the unchanged case 10-47 cut out of cases.xlsx
+broken_10-47_greedy_is_good_enough.xlsx|V8|every crate has value 100: density order is then optimal, the trap is gone
+valid_10-48.xlsx|VALID|the unchanged case 10-48 cut out of cases.xlsx
+broken_10-48_shortest_is_cheapest.xlsx|V8|all minutes 1 and all penalties 0: fewest roads is always cheapest
+valid_10-49.xlsx|VALID|the unchanged case 10-49 cut out of cases.xlsx
+broken_10-49_log_not_repetitive.xlsx|V8|log replaced by random symbols (no repeated block)
