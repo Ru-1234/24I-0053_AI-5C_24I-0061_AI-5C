@@ -1,0 +1,13 @@
+__pycache__/
+*.pyc
+.venv/
+venv/
+.idea/
+.vscode/
+.DS_Store
+results/validation_log.txt
+~$*.xlsx
+
+# master dataset: 342 MB, never committed (only CHECKSUMS.txt and README.md)
+data/master/*.csv
+*.zip

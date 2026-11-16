@@ -1,0 +1,2 @@
+openpyxl>=3.1      # only for reading .xlsx input (master dataset is CSV)
+matplotlib>=3.7 
