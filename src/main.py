@@ -5,6 +5,8 @@
   python -m src.main record-version --version master_release_v1 [--data data/master] [--out data/DATASET_VERSION.txt]
   python -m src.main load --case 1-03 [--day 1..6] [--data data/master]      Module A on one case
   python -m src.main load --claims [--data data/master]                      Module A vs tier-S cargo_opt claims
+  python -m src.main radio --case 1-49 [--show 10] [--data data/master]    Module E on one case
+  python -m src.main radio --check [--tier S] [--data data/master]           Module E vs published counts, edit_bound
 
 --data is the master folder (one CSV per sheet) or an .xlsx workbook with the same sheets.
 """
@@ -21,6 +23,8 @@ from .validation import validate_case, InvalidInputError
 from .validation.checks import part_loaded
 from .loader.schema import MODULE_PARTS
 from .modules.inventory import plan_load, check_load, day_values, CAMPAIGN_DAY_MULTIPLIERS
+from .modules.radio import (search_phrases, count_mismatches, compare_reports, compress_log,
+                            check_script, check_code)
 
 DEFAULT_DATA = os.path.join("data", "master")
 OUR_MODULES = ("A", "B", "D", "E")
@@ -155,6 +159,110 @@ def _load_claims(args):
     return 0 if not bad else 3
 
 
+E_SHEETS = ("cases", "radio_log", "radio_patterns", "radio_reports")  # all Module E needs
+
+
+def cmd_radio(args):
+    if args.check:
+        return _radio_check(args)
+    if not args.case:
+        raise InvalidInputError("give --case CASE_ID or --check")
+    c = load(args.data, case_ids=[args.case], sheets=E_SHEETS).cases[args.case]
+    validate_case(c)
+    print(f"Case {c.case_id} (tier {c.tier}): log {len(c.radio_log)} symbols, {len(c.patterns)} phrases, "
+          f"reports {len(c.report_a)} and {len(c.report_b)} symbols, edit_bound {c.edit_bound}")
+
+    print(" Phrase search (every start position, overlaps included):")
+    t0 = time.perf_counter()
+    kmp = search_phrases(c, "kmp")
+    t_kmp = (time.perf_counter() - t0) * 1000
+    t0 = time.perf_counter()
+    naive = search_phrases(c, "naive")
+    t_naive = (time.perf_counter() - t0) * 1000
+    for p, k, nv in zip(c.patterns, kmp, naive):
+        same = "" if k.positions == nv.positions else "  KMP AND NAIVE DIFFER"
+        claim = "MATCH" if len(k.positions) == p.count else "MISMATCH"
+        shown = ", ".join(map(str, k.positions[:args.show])) + (", ..." if len(k.positions) > args.show else "")
+        print(f"  #{p.pattern_no} len {len(p.pattern):>2}: {len(k.positions)} matches"
+              f"{' [' + shown + ']' if k.positions else ''}; published count {p.count}: {claim}{same}")
+        print(f"      kmp {k.ops['comparisons']} comparisons (+{k.ops['table_comparisons']} table), "
+              f"naive {nv.ops['comparisons']} comparisons")
+    tk = sum(m.ops["comparisons"] for m in kmp)
+    tn = sum(m.ops["comparisons"] for m in naive)
+    print(f"  total: kmp {tk} comparisons in {t_kmp:.1f} ms, naive {tn} in {t_naive:.1f} ms"
+          + (f" (naive / kmp = {tn / tk:.2f})" if tk else ""))
+
+    print(" Report comparison (first report pair):")
+    t0 = time.perf_counter()
+    dp = compare_reports(c, "dp")
+    ms = (time.perf_counter() - t0) * 1000
+    problems = check_script(c.report_a, c.report_b, dp)
+    print(f"  {dp}; {dp.ops['cells']} cells, {ms:.1f} ms; script check: "
+          f"{'OK' if not problems else '; '.join(problems)}")
+    if dp.script:
+        shown = "; ".join(map(str, dp.script[:args.show])) + ("; ..." if len(dp.script) > args.show else "")
+        print(f"  script: {shown}")
+    print(f"  edit_bound {c.edit_bound}: {'OK (distance <= bound)' if dp.distance <= c.edit_bound else 'EXCEEDED'}")
+    t0 = time.perf_counter()
+    rec = compare_reports(c, "recursion")
+    ms = (time.perf_counter() - t0) * 1000
+    agree = "" if rec.distance is None or rec.distance == dp.distance else "  RECURSION AND DP DIFFER"
+    print(f"  {rec}; {rec.ops['calls']} calls, {ms:.1f} ms{agree}")
+
+    print(" Compact transmission:")
+    huff, fixed = compress_log(c, "huffman"), compress_log(c, "fixed")
+    for code in (huff, fixed):
+        problems = check_code(c.radio_log, code)
+        print(f"  {code}; check: {'OK' if not problems else '; '.join(problems)}")
+    saved = fixed.total_bits - huff.total_bits
+    print(f"  huffman saves {saved} bits ({100 * saved / fixed.total_bits:.1f}% of the fixed code)")
+    return 0
+
+
+def _radio_check(args):
+    index = load_index(args.data)
+    ids = index.ids_of_tier(args.tier) if args.tier else list(index.order)
+    t0 = time.perf_counter()
+    ds = load(args.data, case_ids=ids, sheets=E_SHEETS)
+    print(f"Loaded {len(ids)} cases in {time.perf_counter() - t0:.0f} s; checking ...")
+    counts_ok = bound_ok = code_ok = 0
+    bad, skipped = [], []
+    for n, cid in enumerate(ids, 1):
+        c = ds.cases[cid]
+        validate_case(c)
+        if not c.usable(MODULE_PARTS["E"]):
+            skipped.append(cid)
+            continue
+        wrong = count_mismatches(c, search_phrases(c, "kmp"))
+        counts_ok += not wrong
+        bad += [f"{cid}: phrase #{pno} found {found} times, published count {claim}"
+                for pno, found, claim in wrong]
+        dp = compare_reports(c, "dp")
+        problems = check_script(c.report_a, c.report_b, dp)
+        if dp.distance <= c.edit_bound and not problems:
+            bound_ok += 1
+        else:
+            bad.append(f"{cid}: edit distance {dp.distance}, edit_bound {c.edit_bound}"
+                       + (f" ({'; '.join(problems)})" if problems else ""))
+        problems = check_code(c.radio_log, compress_log(c, "huffman"))
+        code_ok += not problems
+        bad += [f"{cid}: huffman: {p}" for p in problems]
+        if n % 250 == 0:
+            print(f" ... {n} cases checked ({time.perf_counter() - t0:.0f} s)")
+    m = len(ids) - len(skipped)
+    print(f"Module E on {'tier ' + args.tier if args.tier else 'all tiers'} "
+          f"({time.perf_counter() - t0:.0f} s):")
+    print(f" phrase counts equal to the published counts: {counts_ok}/{m} cases")
+    print(f" edit distance <= edit_bound, valid script:    {bound_ok}/{m} cases")
+    print(f" huffman code valid:                           {code_ok}/{m} cases")
+    print(f" {len(skipped)} skipped (radio data unusable)")
+    for line in bad[:20]:
+        print("  " + line)
+    if len(bad) > 20:
+        print(f"  ... {len(bad) - 20} more")
+    return 0 if not bad else 3
+
+
 def build_parser():
     p = argparse.ArgumentParser(prog="python -m src.main", description="LIFELINE relief-command engine")
     sub = p.add_subparsers(dest="cmd", required=True)
@@ -186,6 +294,15 @@ def build_parser():
                    help="apply the campaign values of this day (2 tools x2, 3 food x2, 5 medicine x3)")
     a.add_argument("--claims", action="store_true", help="compare the DP with cargo_opt on every tier-S case")
     a.set_defaults(func=cmd_load)
+
+    e = sub.add_parser("radio", help="Module E: phrase search, report comparison, compact transmission")
+    e.add_argument("--data", default=DEFAULT_DATA)
+    e.add_argument("--case", help="case_id, e.g. 1-49")
+    e.add_argument("--show", type=int, default=10, help="how many positions / edits to print (default 10)")
+    e.add_argument("--check", action="store_true",
+                   help="check every case: phrase counts, distance <= edit_bound, valid Huffman code")
+    e.add_argument("--tier", choices=TIERS, help="with --check: only this tier")
+    e.set_defaults(func=cmd_radio)
     return p
 
 

@@ -1,6 +1,14 @@
 """Decision modules of the LIFELINE engine."""
 from .inventory import (Load, knapsack_dp, greedy_by_ratio, ratio_order, day_values, check_load,
                         plan_load, CAMPAIGN_DAY_MULTIPLIERS)
+from .radio import (Matches, EditOp, EditResult, Code, failure_function, kmp_search, naive_search,
+                    edit_distance_dp, edit_distance_recursive, apply_script, check_script,
+                    huffman_code, fixed_code, encode, decode, is_prefix_free, check_code,
+                    search_phrases, count_mismatches, compare_reports, compress_log, SYMBOLS)
 
 __all__ = ["Load", "knapsack_dp", "greedy_by_ratio", "ratio_order", "day_values", "check_load",
-           "plan_load", "CAMPAIGN_DAY_MULTIPLIERS"]
+           "plan_load", "CAMPAIGN_DAY_MULTIPLIERS",
+           "Matches", "EditOp", "EditResult", "Code", "failure_function", "kmp_search", "naive_search",
+           "edit_distance_dp", "edit_distance_recursive", "apply_script", "check_script",
+           "huffman_code", "fixed_code", "encode", "decode", "is_prefix_free", "check_code",
+           "search_phrases", "count_mismatches", "compare_reports", "compress_log", "SYMBOLS"]
