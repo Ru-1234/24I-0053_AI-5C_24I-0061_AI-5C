@@ -7,6 +7,8 @@
   python -m src.main load --claims [--data data/master]                      Module A vs tier-S cargo_opt claims
   python -m src.main radio --case 1-49 [--show 10] [--data data/master]    Module E on one case
   python -m src.main radio --check [--tier S] [--data data/master]           Module E vs published counts, edit_bound
+  python -m src.main route --case 3-48 [--day 1..7] [--target T] [--data data/master]  Module B on one case
+  python -m src.main route --check [--tier S] [--data data/master]           Module B certificates, BF agreement
 
 --data is the master folder (one CSV per sheet) or an .xlsx workbook with the same sheets.
 """
@@ -25,6 +27,8 @@ from .loader.schema import MODULE_PARTS
 from .modules.inventory import plan_load, check_load, day_values, CAMPAIGN_DAY_MULTIPLIERS
 from .modules.radio import (search_phrases, count_mismatches, compare_reports, compress_log,
                             check_script, check_code)
+from .modules.routes import (case_network, dijkstra, bellman_ford, bfs, extract_route, check_route,
+                             check_distances, day_closures, day_target, CAMPAIGN_DAY_TARGET)
 
 DEFAULT_DATA = os.path.join("data", "master")
 OUR_MODULES = ("A", "B", "D", "E")
@@ -263,6 +267,149 @@ def _radio_check(args):
     return 0 if not bad else 3
 
 
+B_SHEETS = ("cases", "locations", "roads", "waves")  # all Module B needs
+BF_MAX_V = 200       # route --check runs the Bellman-Ford baseline only up to this many locations (tiers S, M)
+DAY_EVENTS = {1: "normal", 2: "storm: minutes x1.5 rounded up", 3: "food shortage", 4: "dangerous area: "
+              "penalties >= 2 doubled", 5: "medical emergency", 6: "flood: all waves closed",
+              7: "evacuation: all waves closed"}
+
+
+def _timed(fn, *a):
+    t0 = time.perf_counter()
+    out = fn(*a)
+    return out, (time.perf_counter() - t0) * 1000
+
+
+def cmd_route(args):
+    if args.check:
+        return _route_check(args)
+    if not args.case:
+        raise InvalidInputError("give --case CASE_ID or --check")
+    c = load(args.data, case_ids=[args.case], sheets=B_SHEETS).cases[args.case]
+    validate_case(c)
+    net = case_network(c, args.day)
+    print(f"Case {c.case_id} (tier {c.tier}, scenario {c.scenario}): V = {net.V} locations, "
+          f"E = {len(c.roads)} roads, {len(c.waves)} waves, targets {c.targets}")
+    if args.day:
+        print(f" Day {args.day} ({DAY_EVENTS[args.day]}), destination target_{CAMPAIGN_DAY_TARGET[args.day]}")
+    shown = sorted(net.blocked)
+    print(f" Blocked today: {len(shown)} roads"
+          + (f" [{', '.join(map(str, shown[:args.show]))}{', ...' if len(shown) > args.show else ''}]" if shown else ""))
+    (b, ms_b), (d, ms_d) = _timed(bfs, net, 0), _timed(dijkstra, net, 0)
+    reach = b.reachable()
+    print(f" Reachable from the HQ: {len(reach)}/{net.V} locations; deepest {max(b.dist)} roads "
+          f"(bfs {b.ops['visits']} visits, {b.ops['edges']} edges, {ms_b:.1f} ms)")
+    cert = check_distances(net, d)
+    print(f" dijkstra: {d.ops}, {ms_d:.1f} ms; optimality certificate: {'OK' if not cert else '; '.join(cert)}")
+    bf, ms_f = _timed(bellman_ford, net, 0)
+    same = "same distances" if bf.dist == d.dist else "BELLMAN-FORD AND DIJKSTRA DIFFER"
+    print(f" bellman-ford: {bf.ops}, {ms_f:.1f} ms; {same}")
+    if args.target is not None:
+        targets = [args.target]
+    elif args.day:
+        targets = [day_target(c, args.day)]
+    else:
+        targets = list(c.targets)
+    for t in targets:
+        if not (0 <= t < net.V):
+            raise InvalidInputError(f"target {t} is not a location of case {c.case_id} (V = {net.V})")
+    problems = cert + ([] if bf.dist == d.dist else ["bellman-ford differs"])
+    for t in targets:
+        print(f" Target {t} ({c.locations[t].type}):")
+        for search in (d, bf, b):
+            r = extract_route(net, search, t)
+            bad = check_route(net, r)
+            problems += bad
+            label = "  fewest roads " if search is b else "  "
+            print(f"{label}{r}; check: {'OK' if not bad else '; '.join(bad)}")
+        cheap, few = extract_route(net, d, t), extract_route(net, b, t)
+        if cheap.found and cheap.cost:
+            print(f"  fewest-roads route costs {few.cost / cheap.cost:.2f} x the cheapest "
+                  f"({len(few.roads)} vs {len(cheap.roads)} roads)")
+        elif not cheap.found:
+            print("  trip skipped: the destination is cut off today")
+    return 0 if not problems else 3
+
+
+def _double_sweep(net):
+    """Longest BFS distance found from the location farthest from the HQ (as the Iteration 1 validator)."""
+    lv = bfs(net, 0).dist
+    far = max(range(net.V), key=lambda v: lv[v])
+    return max(bfs(net, far).dist)
+
+
+def _route_check(args):
+    t0 = time.perf_counter()
+    n = cert_ok = route_ok = bf_ok = bf_runs = 0
+    bad, skipped = [], []
+    slide = [0, 0]                   # scenario-5 cases (k < 46): with a target cut off after all waves / total
+    trap = [0, 0, 0]                 # trap 48: fewest-roads >= 1.5 x cheapest / longest BFS distance >= 500 / total
+    dearer = 0                       # cases where some fewest-roads route costs more than the cheapest
+    for c in iter_cases(args.data, sheets=B_SHEETS):
+        if args.tier and c.tier != args.tier:
+            continue
+        validate_case(c)
+        if not c.usable(MODULE_PARTS["B"]):
+            skipped.append(c.case_id)
+            continue
+        n += 1
+        case_bad, cert_bad = [], False
+        ratio_hit = dear = cut = False
+        for state, closed in (("open map", frozenset()), ("all waves closed", day_closures(c, 6))):
+            net = case_network(c, blocked=closed)
+            d, b = dijkstra(net, 0), bfs(net, 0)
+            cert = check_distances(net, d)
+            cert_bad |= bool(cert)
+            case_bad += [f"{state}: {p}" for p in cert]
+            for t in c.targets:
+                cheap, few = extract_route(net, d, t), extract_route(net, b, t)
+                case_bad += [f"{state}, target {t}: {p}" for p in check_route(net, cheap) + check_route(net, few)]
+                if cheap.found != few.found or (few.found and (few.cost < cheap.cost or len(few.roads) != b.dist[t])):
+                    case_bad.append(f"{state}, target {t}: fewest-roads route inconsistent with the cheapest")
+                if not cheap.found:
+                    cut = True
+                elif state == "open map":
+                    dear |= few.cost > cheap.cost
+                    ratio_hit |= 2 * few.cost >= 3 * cheap.cost
+            if net.V <= BF_MAX_V:
+                bf_runs += 1
+                if bellman_ford(net, 0).dist == d.dist:
+                    bf_ok += 1
+                else:
+                    case_bad.append(f"{state}: bellman-ford and dijkstra distances differ")
+            if state == "open map" and c.case_no == 48:
+                trap[1] += _double_sweep(net) >= 500
+        cert_ok += not cert_bad
+        route_ok += not case_bad
+        bad += [f"{c.case_id}: {p}" for p in case_bad]
+        dearer += dear
+        if c.scenario == 5 and c.case_no < 46:
+            slide[0] += cut
+            slide[1] += 1
+        if c.case_no == 48:
+            trap[0] += ratio_hit
+            trap[2] += 1
+        if n % 250 == 0:
+            print(f" ... {n} cases checked ({time.perf_counter() - t0:.0f} s)")
+    print(f"Module B on {'tier ' + args.tier if args.tier else 'all tiers'} ({time.perf_counter() - t0:.0f} s), "
+          f"open map and all waves closed:")
+    print(f" dijkstra optimality certificate holds:          {cert_ok}/{n} cases")
+    print(f" all routes valid (open roads, right cost):      {route_ok}/{n} cases")
+    print(f" bellman-ford = dijkstra (maps with V <= {BF_MAX_V}): {bf_ok}/{bf_runs} maps")
+    print(f" some fewest-roads route dearer than cheapest:   {dearer}/{n} cases")
+    if slide[1]:
+        print(f" landslide (scenario 5): a target cut off after all waves in {slide[0]}/{slide[1]} cases")
+    if trap[2]:
+        print(f" trap 48: fewest-roads >= 1.5 x cheapest in {trap[0]}/{trap[2]} cases, "
+              f"longest BFS distance >= 500 roads in {trap[1]}/{trap[2]}")
+    print(f" {len(skipped)} skipped (network data unusable)")
+    for line in bad[:20]:
+        print("  " + line)
+    if len(bad) > 20:
+        print(f"  ... {len(bad) - 20} more")
+    return 0 if not bad else 3
+
+
 def build_parser():
     p = argparse.ArgumentParser(prog="python -m src.main", description="LIFELINE relief-command engine")
     sub = p.add_subparsers(dest="cmd", required=True)
@@ -303,6 +450,18 @@ def build_parser():
                    help="check every case: phrase counts, distance <= edit_bound, valid Huffman code")
     e.add_argument("--tier", choices=TIERS, help="with --check: only this tier")
     e.set_defaults(func=cmd_radio)
+
+    b = sub.add_parser("route", help="Module B: reachability, cheapest route (Dijkstra vs Bellman-Ford), fewest roads (BFS)")
+    b.add_argument("--data", default=DEFAULT_DATA)
+    b.add_argument("--case", help="case_id, e.g. 3-48")
+    b.add_argument("--day", type=int, choices=sorted(CAMPAIGN_DAY_TARGET),
+                   help="campaign day: its closures, storm minutes (2), doubled penalties (4) and destination")
+    b.add_argument("--target", type=int, help="destination loc_id (default: the three targets, or the day's one)")
+    b.add_argument("--show", type=int, default=10, help="how many blocked roads to print (default 10)")
+    b.add_argument("--check", action="store_true",
+                   help="check every case: Dijkstra certificate, valid routes, Bellman-Ford agreement (V <= 200)")
+    b.add_argument("--tier", choices=TIERS, help="with --check: only this tier")
+    b.set_defaults(func=cmd_route)
     return p
 
 

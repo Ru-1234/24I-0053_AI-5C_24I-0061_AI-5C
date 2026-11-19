@@ -11,10 +11,11 @@ Repository: https://github.com/Ru-1234/24I-0053_AI-5C_24I-0061_AI-5C
 | `src/loader/` | Reads the master dataset into typed case objects |
 | `src/validation/` | Checks the data contract the algorithms rely on |
 | `src/modules/inventory.py` | Module A (relief inventory): knapsack DP and the greedy-by-ratio baseline |
+| `src/modules/routes.py` | Module B (route planning): Dijkstra on our own binary heap, BFS reachability and fewest-roads route; baseline Bellman-Ford |
 | `src/modules/radio.py` | Module E (radio logs): KMP phrase search, edit-distance DP with edit script, Huffman code; baselines naive search, plain recursion, fixed 6-bit code |
-| `src/main.py` | Command line: `check`, `sample`, `record-version`, `load`, `radio` |
+| `src/main.py` | Command line: `check`, `sample`, `record-version`, `load`, `route`, `radio` |
 | `tests/` | Unit and integration tests, plus our Iteration 1 one-case workbooks in `tests/data/` |
-| `tests/reference/` | Trusted reference methods used only by the tests (exhaustive search for Module A; `str.find`, memoised recursion and a heapq Huffman cost for Module E) |
+| `tests/reference/` | Trusted reference methods used only by the tests (exhaustive search for Module A; Floyd–Warshall for Module B; `str.find`, memoised recursion and a heapq Huffman cost for Module E) |
 | `data/` | Master dataset version record and checksums (the CSV files themselves are not committed) |
 | `report/drafts/` | Draft sections of the final report |
 | `prediction_log.md` | Prediction log for the experiments |
@@ -56,6 +57,9 @@ python -m src.main sample --tier M --n 5    # the seed-10 sample of a tier
 python -m src.main load --case 1-03         # Module A on one case: DP load, greedy load, gap, op counts
 python -m src.main load --case 6-47 --day 5 # the same with the campaign values of day 5 (medicine x3)
 python -m src.main load --claims            # DP against cargo_opt on every tier-S case
+python -m src.main route --case 3-48        # Module B on one case: reachable set, cheapest and fewest-roads routes, op counts
+python -m src.main route --case 1-04 --day 6  # the same on campaign day 6 (all waves closed; the destination may be cut off)
+python -m src.main route --check --tier S   # every tier-S case: Dijkstra certificate, valid routes, Bellman-Ford agreement
 python -m src.main radio --case 1-49        # Module E on one case: matches, edit script, codes, op counts
 python -m src.main radio --check --tier S   # every tier-S case: published counts, edit_bound, valid code
 ```
@@ -94,13 +98,13 @@ case.crates, case.capacity, case.claims              # typed data for the module
 python -m unittest discover -s tests -t .
 ```
 
-117 tests. Tests that need the master dataset are skipped when `data/master/` is absent.
+156 tests. Tests that need the master dataset are skipped when `data/master/` is absent.
 
 | Folder | Contents |
 |---|---|
-| `tests/unit/` | Loader, checksum, sample and validation-layer tests on a small hand-checked fixture (`tests/fixtures.py`). Also tests for the master-release format: extra columns, streaming, several report pairs, waves numbered from 0. Module A: DP against exhaustive search on 400 random small inputs (seed 10), capacity invariant, tie rule, exact ratio order, greedy trap, empty / zero-capacity / nothing-fits cases, invalid input, values of the day. Module E: overlapping matches, failure function against its definition, KMP and naive search against `str.find` on 450 random texts (seed 10), the 2n comparison bound of KMP and the n·m cost of naive search on a near-miss text; edit-distance DP against memoised recursion and plain recursion on 340 random pairs, the edit script turns a into b with exactly `distance` edits, traceback tie rule, recursion DNF; Huffman cost equal to the heapq reference on 200 random logs, prefix-free check, decode(encode(log)) = log, tie rule, single-symbol log, fixed 6-bit code; invalid input. |
-| `tests/integration/` | The command line end-to-end. Every workbook in `tests/data/` (tier S, tier M, traps 48 and 49) must load with zero issues. When `data/master/` is present, the full master check must give `CHECKSUM OK` and 0 issues; the Module A DP must equal `cargo_opt` on every tier-S case; on every trap-47 case the DP must be valid and never worse than greedy; both algorithms must respect the capacity on the seed-10 samples. Module E: the `radio` command on the fixture (one case, `--check`, a wrong count and an edit_bound below the distance are reported with exit code 3). With the master: KMP finds exactly the published count of every phrase on every tier-S case and every trap-49 case, with at most 2n comparisons per phrase; on the seed-10 samples KMP = naive = `str.find`; the edit distance is ≤ `edit_bound` with a valid script on every tier-S and tier-M case and on the L/X samples; the Huffman code is valid and optimal on tier S and the samples; on the trap-49 samples at least four phrases are near misses at half of all start positions. |
-| `tests/reference/` | `brute_force.py`: exhaustive search over all subsets (n ≤ 20), the reference for Module A. `radio_reference.py`: all overlapping matches with `str.find`, edit distance by memoised recursion, minimum code length by Huffman merges on `heapq`; the references for Module E. Both are kept outside `src/`. |
+| `tests/unit/` | Loader, checksum, sample and validation-layer tests on a small hand-checked fixture (`tests/fixtures.py`). Also tests for the master-release format: extra columns, streaming, several report pairs, waves numbered from 0. Module A: DP against exhaustive search on 400 random small inputs (seed 10), capacity invariant, tie rule, exact ratio order, greedy trap, empty / zero-capacity / nothing-fits cases, invalid input, values of the day. Module B: hand distances on the fixture map, directed costs (the source penalty is never paid), rerouting around each wave, the landslide cut-off ("no route"), tie rules, a trap-48-style chain against a two-road detour, a 3,000-location path (no recursion), Dijkstra, Bellman-Ford and BFS against Floyd–Warshall on 300 random maps (seed 10), every route on open roads only, op counts, campaign-day changes, invalid input. Module E: overlapping matches, failure function against its definition, KMP and naive search against `str.find` on 450 random texts (seed 10), the 2n comparison bound of KMP and the n·m cost of naive search on a near-miss text; edit-distance DP against memoised recursion and plain recursion on 340 random pairs, the edit script turns a into b with exactly `distance` edits, traceback tie rule, recursion DNF; Huffman cost equal to the heapq reference on 200 random logs, prefix-free check, decode(encode(log)) = log, tie rule, single-symbol log, fixed 6-bit code; invalid input. |
+| `tests/integration/` | The command line end-to-end. Every workbook in `tests/data/` (tier S, tier M, traps 48 and 49) must load with zero issues. When `data/master/` is present, the full master check must give `CHECKSUM OK` and 0 issues; the Module A DP must equal `cargo_opt` on every tier-S case; on every trap-47 case the DP must be valid and never worse than greedy; both algorithms must respect the capacity on the seed-10 samples. Module B: the `route` command on the fixture (one case, a flood day with no route, a dearer fewest-roads route, `--check`, an unusable network skipped). With the master: Dijkstra = Bellman-Ford = Floyd–Warshall on every tier-S case (open map and all waves closed); every campaign day of every tier-S case gives a valid route on open roads; on the seed-10 samples the Dijkstra certificate holds on every day and Bellman-Ford agrees on day 1; on every landslide case the "no route" answers match the reachable set; on every trap-48 case the fewest-roads route has the fewest roads and never costs less than the cheapest. Module E: the `radio` command on the fixture (one case, `--check`, a wrong count and an edit_bound below the distance are reported with exit code 3). With the master: KMP finds exactly the published count of every phrase on every tier-S case and every trap-49 case, with at most 2n comparisons per phrase; on the seed-10 samples KMP = naive = `str.find`; the edit distance is ≤ `edit_bound` with a valid script on every tier-S and tier-M case and on the L/X samples; the Huffman code is valid and optimal on tier S and the samples; on the trap-49 samples at least four phrases are near misses at half of all start positions. |
+| `tests/reference/` | `brute_force.py`: exhaustive search over all subsets (n ≤ 20), the reference for Module A. `route_reference.py`: Floyd–Warshall on an adjacency matrix (cheapest cost and fewest roads), the reference for Module B. `radio_reference.py`: all overlapping matches with `str.find`, edit distance by memoised recursion, minimum code length by Huffman merges on `heapq`; the references for Module E. Both are kept outside `src/`. |
 
 ## 6. Module A — relief inventory
 
@@ -150,11 +154,36 @@ python -m unittest discover -s tests -t .
 - Edit-distance DP: `cells` = table cells filled (\|a\|·\|b\|); `trace_steps` = traceback moves. Recursion: `calls`.
 - Huffman: `comparisons` = weight comparisons when choosing the next node, `merges` = internal nodes built, `symbols` = log symbols counted. Fixed code: `symbols`.
 
-## 8. Architecture
+## 8. Module B — route planning
+
+**Problem.** Input: a road network with V locations (location 0 is the HQ, the source) and E roads, each with minutes ≥ 1; a penalty ≥ 0 per location; today's blocked roads. The directed step u → v costs minutes(u, v) + penalty(v), so costs are directed and the source's own penalty is never paid (Section 4.4 of the statement). Output: the set of locations reachable over open roads; a cheapest route to a target and its cost, or "no route"; and the fewest-roads route.
+
+| | Algorithm | Time | Extra memory |
+|---|---|---|---|
+| Primary | **Dijkstra** with our own array binary heap of (cost, loc_id) pairs and lazy deletion (an improved location is pushed again; stale entries are skipped). Exact because every step costs ≥ 1. | O((V + E) log V) | O(V + E) |
+| Primary | **BFS**, level by level with an explicit queue, neighbours in ascending id: reachable set and fewest-roads route. | O(V + E) | O(V) |
+| Baseline | **Bellman-Ford**: passes over all 2E directed steps (road_no order, u→v then v→u), at most V − 1 passes, stopping after the first pass that lowers nothing. | O(V·E) worst case | O(V) |
+
+- **Blocked roads** are removed when today's map is built (`build_network`), so no algorithm can use them. A blocked road number that does not exist raises `InvalidInputError`.
+- **Fewest-roads route.** The route found by BFS from the HQ, visiting neighbours in ascending id (Section 4.4). It has the fewest roads but can cost much more than the cheapest route; the `route` command prints the ratio.
+- **Tie rules.** Neighbours in ascending loc_id. Dijkstra pops by (cost, loc_id) and relaxes only on a strict improvement, so among equal-cost routes the first found keeps its parent. Bellman-Ford can pick another route on a tie, never another cost.
+- **No route.** An unreachable target gives a `Route` with an empty path, cost `None` and a note; the campaign skips the trip.
+- **Campaign days** (`--day 1..7`): day 2 minutes ×1.5 rounded up (`ceil(3m/2)`), day 4 penalties ≥ 2 doubled, wave i = the i-th wave in ascending `wave_no` order (i mod number of waves), days 6 and 7 all waves closed; the day's destination is the target of Section 7.4.
+- **No recursion.** BFS depth reaches 500+ roads on trap 48 and up to about 0.67 V on landslide maps, beyond Python's recursion limit of 1,000.
+- **Invariant checks.** `check_route` confirms that a route runs from the source to the target, every step is an existing open road joining those two locations, no location repeats, and the cost is right. `check_distances` is an O(V + E) optimality certificate for Dijkstra: no open step can lower any distance, every reached location has a tight parent step, and the reached set equals the BFS reachable set. The `route` command runs both on every output; `route --check` runs them on every case (open map and all waves closed) and compares Bellman-Ford with Dijkstra on every map with V ≤ 200 (tiers S and M). It exits with code 3 on any problem.
+- **Trap 48 (shortest looks cheapest).** A chain of one-minute roads reaches a target cheaply, while a two-road detour is far dearer: the fewest-roads route costs at least 1.5 × the cheapest, and a long tail gives a BFS distance of at least 500 roads.
+- **Invalid input.** Minutes below 1, a negative penalty, a road joining a location to itself, two roads between the same pair, or a source or target outside 0..V−1 raise `InvalidInputError`. `plan_route(case, target)` calls `require(case, "B")` first.
+
+**Operation counts** (graph-search family; building the adjacency lists is preprocessing, `steps`):
+- Dijkstra: `relaxations` = directed steps examined; `improvements` = distances lowered; `pushes`, `pops` = heap operations; `heap_comparisons` = key comparisons inside the heap.
+- Bellman-Ford: `relaxations` = directed steps examined (passes × 2E); `improvements`; `passes`.
+- BFS: `visits` = locations taken from the queue; `edges` = directed steps examined.
+
+## 9. Architecture
 
 ```
 master CSVs ──> src/loader ──> src/validation ──> src/modules
-               (typed Case)    (Issues, require)   (A: inventory, E: radio)
+               (typed Case)    (Issues, require)   (A: inventory, B: routes, E: radio)
 ```
 
 **Loader** (`src/loader/`). It has three entry points:
@@ -173,19 +202,23 @@ The loader turns every row into typed records (`Crate`, `Location`, `Road`, `Ala
 
 Issues are tagged by data part (`crates`, `network`, `incidents`, `radio`), so a bad radio log blocks only Module E. A module calls `require(case, "A")` before it runs. This raises `InvalidInputError` with a readable message instead of returning a wrong answer.
 
-## 9. Changes since the proposal
+## 10. Changes since the proposal
 
 Master dataset used: **master_release_v1** (SHA-256 of every file in `data/DATASET_VERSION.txt`).
 
 | Date | Change | Reason |
 |---|---|---|
 | 2026-11-16 | Campaign wave *i* = the *i*-th wave in ascending `wave_no` order (i mod number of waves). | The statement indexes waves from 0. In the release some groups number waves from 0 and others from 1, so the position in sorted order is used, not the number. |
+| 2026-11-19 | Module B's fewest-roads route is the BFS route with neighbours in ascending id, as defined in Section 4.4 of the statement. | The Iteration 1 validator used the cheapest of all fewest-roads routes (its trap-48 check); the statement's definition fixes one route, so every correct implementation gives the same output. |
+| 2026-11-19 | Dijkstra uses our own binary heap instead of Python's `heapq`. | Section 7.1: a library routine may not appear inside the algorithm being evaluated. |
 | 2026-11-16 | If a case has several report pairs, Module E uses the first pair in file order; all pairs are kept in `case.extra["report_pairs"]`. | Group 46's cases have 3–6 pairs each and were accepted by the course staff. |
 
-## 10. Known limitations
+## 11. Known limitations
 
 - The validation layer checks what our algorithms assume. It does not re-check the Iteration 1 generation rules (signatures, variety, trap strength); the Iteration 1 validator in `validator/` does that.
 - `iter_cases` needs every table grouped in the order of `cases.csv` (true for master_release_v1). If a table were not grouped that way, it stops with an error, and `load()` should be used instead.
 - Module A's DP needs time and memory proportional to n·W. That is small for the master cases (W is a truck capacity), but it is pseudo-polynomial: a capacity in the millions would make it slow, and the greedy baseline would then be the only fast choice.
 - Module E's edit-distance DP keeps the whole table for the traceback: about 4 MB for two 1,000-symbol reports. Much longer reports would need Hirschberg's linear-space method.
 - The plain-recursion baseline finishes only on very short reports (two 8-symbol reports take about 400,000 calls; at 9 + 9 symbols it exceeds the 2,000,000-call budget), so on master reports it stops with DNF.
+- Module B's Dijkstra uses lazy deletion, so the heap can hold up to one entry per improvement (at most E + 1), not V. A decrease-key heap would bound it by V at the cost of a position index.
+- The Bellman-Ford baseline is O(V·E) in the worst case. `route --check` therefore compares it with Dijkstra only on maps with V ≤ 200 (tiers S and M); on larger maps the optimality certificate is used instead. Its early stop makes its pass count depend on the order of the roads: roads listed along a long chain can let it finish in very few passes.
