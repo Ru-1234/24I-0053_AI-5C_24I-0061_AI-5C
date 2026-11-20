@@ -3,10 +3,12 @@
 Hand-checked cases, plus random small inputs (seed 10) checked against the references in
 tests/reference/radio_reference.py, which use different methods (str.find, memoised recursion, heapq).
 """
+import inspect
 import os
 import random
 import tempfile
 import unittest
+from collections import Counter
 
 from src.loader import load
 from src.modules.radio import (SYMBOLS, EditOp, EditResult, Code, failure_function, kmp_search,
@@ -14,6 +16,7 @@ from src.modules.radio import (SYMBOLS, EditOp, EditResult, Code, failure_functi
                                check_script, huffman_code, fixed_code, encode, decode, is_prefix_free,
                                check_code, search_phrases, count_mismatches, compare_reports,
                                compress_log)
+from src.modules import radio as radio_module
 from src.validation import InvalidInputError, validate_case
 from tests import fixtures as fx
 from tests.reference.radio_reference import all_occurrences, edit_distance, optimal_code_length
@@ -228,6 +231,48 @@ class HuffmanTest(unittest.TestCase):
             huffman_code("ab")     # lower case is outside the alphabet
         with self.assertRaises(InvalidInputError):
             fixed_code("A B")
+
+
+class OwnCountAndSortTest(unittest.TestCase):
+    """Section 7.1: Huffman and the fixed code count symbols and order leaves with our own code.
+    collections.Counter and sorted() appear here only as references."""
+
+    def test_frequencies_equal_counter(self):
+        rng = random.Random(10)
+        for _ in range(300):
+            log = random_text(rng, SYMBOLS[:rng.randint(1, 38)], 1, 500)
+            self.assertEqual(radio_module._frequencies(log), dict(Counter(log)), log)
+
+    def test_leaf_order_equals_sorted(self):
+        rng = random.Random(10)
+        for _ in range(300):
+            symbols = rng.sample(SYMBOLS, rng.randint(1, 38))
+            freq = {s: rng.randint(1, 6) for s in SYMBOLS if s in symbols}   # many equal frequencies
+            ops = {}
+            order = radio_module._leaf_order(freq, ops)
+            ref = sorted(freq, key=lambda s: (freq[s], SYMBOLS.index(s)))
+            self.assertEqual(order, ref)
+            k = len(freq)
+            self.assertLessEqual(ops["sort_comparisons"], k * (k - 1) // 2)
+            self.assertGreaterEqual(ops["sort_comparisons"], k - 1)
+
+    def test_sort_comparisons_reported(self):
+        c = huffman_code("ABAB_ABA-9")          # 5 distinct symbols
+        self.assertIn("sort_comparisons", c.ops)
+        self.assertLessEqual(c.ops["sort_comparisons"], 10)
+        self.assertEqual(huffman_code("AAAA").ops["sort_comparisons"], 0)
+
+    def test_no_library_count_or_sort_in_the_algorithms(self):
+        for fn in (radio_module._frequencies, radio_module._leaf_order, huffman_code, fixed_code):
+            src = inspect.getsource(fn)
+            self.assertNotIn("Counter(", src, fn.__name__)
+            self.assertNotIn("sorted(", src, fn.__name__)
+            self.assertNotIn(".sort(", src, fn.__name__)
+
+    def test_bad_symbols_listed_in_log_order(self):
+        with self.assertRaises(InvalidInputError) as cm:
+            huffman_code("AbAcAb")
+        self.assertIn("['b', 'c']", str(cm.exception))
 
 
 class CaseEntryPointTest(unittest.TestCase):

@@ -16,8 +16,8 @@ Three problems on the radio data of a case (project statement, Section 5, module
 3. Compact transmission. Give every symbol of the log a binary codeword so that no codeword is a
    prefix of another and the encoded log (sum of frequency * codeword length) is as short as
    possible.
-     Primary:  huffman_code       O(k log k) for the sort of the k <= 38 distinct symbols, then
-               O(k) merges with the two-queue method; O(n) to count the frequencies.
+     Primary:  huffman_code       O(n) to count the frequencies (own loop), O(k^2) insertion sort of
+               the k <= 38 distinct symbols, then O(k) merges with the two-queue method.
      Baseline: fixed_code         6 bits per symbol (38 symbols need ceil(log2 38) = 6 bits).
 
 Conventions (fixed so that every run gives the same output):
@@ -37,7 +37,8 @@ Operation counts (string-processing family; preprocessing counted separately):
   * Edit-distance DP: "cells" = table cells filled (|a| * |b|), "trace_steps" = traceback moves.
   * Recursion: "calls" = recursive calls made.
   * Huffman: "comparisons" = weight comparisons while choosing nodes, "merges" = internal nodes built,
-             "symbols" = log symbols counted (frequency pass).
+             "symbols" = log symbols counted (frequency pass), "sort_comparisons" = key comparisons
+             of the insertion sort that orders the leaves (preprocessing).
   * Fixed code: "symbols" = log symbols counted.
 """
 from array import array
@@ -352,11 +353,48 @@ def check_script(a, b, result):
 # ---------------------------------------------------------------- 3. compact transmission
 
 def _frequencies(log):
+    """Symbol -> number of occurrences, for the symbols that occur. One pass over the log with our
+    own counter in a 38-slot list (Section 7.1: no library routine inside the evaluated algorithm)."""
     _need_text("log", log, allow_empty=False)
-    bad = set(log) - ALPHABET
+    counts = [0] * len(SYMBOLS)
+    index = SYMBOL_INDEX
+    bad = []
+    for s in log:
+        i = index.get(s)
+        if i is None:
+            bad.append(s)
+        else:
+            counts[i] += 1
     if bad:
-        raise InvalidInputError(f"log uses symbols outside the 38-symbol alphabet: {sorted(bad)[:5]}")
-    return Counter(log)
+        shown = list(dict.fromkeys(bad))[:5]   # first five distinct bad symbols, in log order
+        raise InvalidInputError(f"log uses symbols outside the 38-symbol alphabet: {shown}")
+    return {SYMBOLS[i]: c for i, c in enumerate(counts) if c}
+
+
+def _leaf_order(freq, ops):
+    """The distinct symbols ordered by (frequency, position in SYMBOLS), by insertion sort.
+
+    k <= 38 leaves, so insertion sort (O(k^2) comparisons, at most 703) is cheaper here than any
+    O(k log k) method's overhead. The keys are unique (the position breaks every tie), so the order
+    is total. Key comparisons are counted in ops["sort_comparisons"] (preprocessing).
+    """
+    leaves = []
+    comps = 0
+    for s in freq:                                  # freq is in SYMBOLS order
+        key = (freq[s], SYMBOL_INDEX[s])
+        j = len(leaves)
+        leaves.append(s)
+        while j > 0:
+            comps += 1
+            prev = leaves[j - 1]
+            if (freq[prev], SYMBOL_INDEX[prev]) > key:
+                leaves[j] = prev
+                j -= 1
+            else:
+                break
+        leaves[j] = s
+    ops["sort_comparisons"] = comps
+    return leaves
 
 
 def huffman_code(log):
@@ -368,7 +406,7 @@ def huffman_code(log):
     """
     freq = _frequencies(log)
     ops = {"comparisons": 0, "merges": 0, "symbols": len(log)}
-    leaves = sorted(freq, key=lambda s: (freq[s], SYMBOL_INDEX[s]))
+    leaves = _leaf_order(freq, ops)
     if len(leaves) == 1:
         s = leaves[0]
         return Code("huffman", {s: "0"}, freq[s], ops, "one distinct symbol: codeword '0'")
@@ -466,7 +504,7 @@ def check_code(log, code):
     """Problems with a code for a log (empty list = valid): every symbol has a codeword, the code
     is prefix-free, total_bits is right and at most 6 bits per symbol, and decoding gives the log."""
     problems = []
-    freq = Counter(log)
+    freq = Counter(log)       # verification only: a library count, independent of _frequencies
     missing = sorted(set(freq) - set(code.codes))
     if missing:
         return [f"symbols without a codeword: {missing[:5]}"]

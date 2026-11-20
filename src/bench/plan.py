@@ -90,7 +90,7 @@ EXPERIMENTS = (
     Experiment("E3", "E", ("huffman", "fixed"), geometric(25_000, 2, 5),
                "n = log symbols", "total bits",
                "the same pooled logs as E1-typical; size2 = total encoded bits",
-               {"huffman": ("symbols", ("comparisons", "merges")), "fixed": ("symbols", ())}),
+               {"huffman": ("symbols", ("comparisons", "merges", "sort_comparisons")), "fixed": ("symbols", ())}),
 )
 
 BY_NAME = {e.name: e for e in EXPERIMENTS}

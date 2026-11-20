@@ -18,7 +18,7 @@ The radio data of a case is a log of n symbols over 38 symbols (A–Z, 0–9, `_
 
 **Report comparison.** Primary: dynamic programming over prefixes, D[i][0] = i, D[0][j] = j, D[i][j] = min(D[i−1][j−1] + [aᵢ ≠ bⱼ], D[i−1][j] + 1, D[i][j−1] + 1). The full table is kept as one array of unsigned integers per row (about 4 MB for two 1,000-symbol reports), and a traceback from (|a|, |b|) produces the edit script: O(|a|·|b|) time and memory. Baseline: the same recurrence by plain recursion without memo. Its number of calls grows exponentially (two 8-symbol reports: about 400,000 calls; 9 + 9 symbols exceed the 2,000,000-call budget), so it stops with a DNF note instead of running for hours.
 
-**Compact transmission.** Primary: Huffman's algorithm with the two-queue method. The leaves are sorted once by (frequency, position in the alphabet); merged nodes are created in ascending weight, so they form a second sorted queue, and each step takes the two lightest fronts. With k ≤ 38 distinct symbols this is O(k log k) after an O(n) frequency count. Baseline: a fixed 6-bit code (38 symbols need ⌈log₂ 38⌉ = 6 bits).
+**Compact transmission.** Primary: Huffman's algorithm with the two-queue method. The frequencies are counted in one pass with our own counter (a 38-slot list), and the leaves are put in order of (frequency, position in the alphabet) by our own insertion sort; merged nodes are created in ascending weight, so they form a second sorted queue, and each step takes the two lightest fronts. With k ≤ 38 distinct symbols the sort needs at most k(k − 1)/2 = 703 comparisons, after an O(n) frequency count. Neither step uses a library routine (Section 7.1); `collections.Counter` appears only in the verification function `check_code`. Baseline: a fixed 6-bit code (38 symbols need ⌈log₂ 38⌉ = 6 bits).
 
 ## 3.3 Conventions
 
@@ -36,7 +36,7 @@ The radio data of a case is a log of n symbols over 38 symbols (A–Z, 0–9, `_
 | Naive search | symbol comparisons | — |
 | Edit-distance DP | table cells filled (|a|·|b|) | — (traceback moves reported as `trace_steps`) |
 | Plain recursion | recursive calls | — |
-| Huffman | weight comparisons choosing nodes; merges | symbols counted |
+| Huffman | weight comparisons choosing nodes; merges | symbols counted; key comparisons of the leaf insertion sort (`sort_comparisons`) |
 | Fixed code | symbols counted | — |
 
 ## 3.5 Correctness evidence
