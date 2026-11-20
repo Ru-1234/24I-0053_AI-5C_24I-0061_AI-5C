@@ -9,6 +9,8 @@
   python -m src.main radio --check [--tier S] [--data data/master]           Module E vs published counts, edit_bound
   python -m src.main route --case 3-48 [--day 1..7] [--target T] [--data data/master]  Module B on one case
   python -m src.main route --check [--tier S] [--data data/master]           Module B certificates, BF agreement
+  python -m src.main alarms --case 1-43 [--day 1..7] [--show 10] [--data data/master]  Module D on one case
+  python -m src.main alarms --check [--tier S] [--data data/master]          Module D: heap = list scan = buckets, valid order
   python -m src.main bench --list                                            the experiment plan (nothing is run)
   python -m src.main bench --env [--out results/environment.txt]            record hardware and software
   python -m src.main bench --fit results/results.csv [--metric time_s]       growth fits of a results file
@@ -32,6 +34,8 @@ from .modules.radio import (search_phrases, count_mismatches, compare_reports, c
                             check_script, check_code)
 from .modules.routes import (case_network, dijkstra, bellman_ford, bfs, extract_route, check_route,
                              check_distances, day_closures, day_target, CAMPAIGN_DAY_TARGET)
+from .modules.alarms import (dispatch_alarms, day_alarms, check_dispatch, summary, ALGORITHMS as D_ALGORITHMS,
+                             CAMPAIGN_DAY_ALARM)
 from .bench import describe_plan, environment_text, read_rows, fit_table
 
 DEFAULT_DATA = os.path.join("data", "master")
@@ -413,6 +417,106 @@ def _route_check(args):
         print(f"  ... {len(bad) - 20} more")
     return 0 if not bad else 3
 
+D_SHEETS = ("cases", "incidents")   # all Module D needs
+LIST_MAX_N = 1000    # alarms --check runs the list-scan baseline only up to this many alarms (tiers S, M)
+
+
+def cmd_alarms(args):
+    if args.check:
+        return _alarms_check(args)
+    if not args.case:
+        raise InvalidInputError("give --case CASE_ID or --check")
+    c = load(args.data, case_ids=[args.case], sheets=D_SHEETS).cases[args.case]
+    validate_case(c)
+    alarms = day_alarms(c, args.day)
+    pr = [a.priority for a in alarms]
+    print(f"Case {c.case_id} (tier {c.tier}, scenario {c.scenario}): {len(alarms)} alarms, "
+          f"ticks {min(a.tick for a in alarms)}..{max(a.tick for a in alarms)}, priorities {min(pr)}..{max(pr)}")
+    if args.day:
+        extra = CAMPAIGN_DAY_ALARM.get(args.day)
+        print(f" Day {args.day} ({DAY_EVENTS[args.day]})"
+              + (f": alarm #{max(a.alarm_id for a in alarms)} of priority {extra} added at tick 0" if extra
+                 else ": no extra alarm"))
+    runs, problems = {}, []
+    for algo in D_ALGORITHMS:
+        d, ms = _timed(dispatch_alarms, c, algo, args.day)
+        bad = check_dispatch(alarms, d)
+        problems += bad
+        runs[algo] = d
+        print(f"  {algo:12s} comparisons {d.ops['comparisons']:>10,}  (sort {d.ops['sort_comparisons']:,}), "
+              f"{ms:8.2f} ms; check: {'OK' if not bad else '; '.join(bad)}")
+    ref = runs["binary-heap"]
+    for algo, d in runs.items():
+        if d.order != ref.order or d.ticks != ref.ticks:
+            problems.append(f"{algo} order differs from binary-heap")
+    print(f" Same release order from all three: {'yes' if not problems else 'NO'}")
+    s = summary(alarms, ref)
+    w = s["max_wait_alarm"]
+    print(f" Releases at ticks {s['first_tick']}..{s['last_release']}; peak queue {s['peak']} alarms; "
+          f"{s['idle_ticks']} idle ticks")
+    print(f" Still waiting after the last arrival tick ({s['last_arrival']}): {s['waiting_at_last_arrival']} of "
+          f"{s['alarms']} ({100 * s['waiting_at_last_arrival'] / s['alarms']:.1f}%)")
+    print(f" Wait: mean {s['mean_wait']:.2f} ticks, longest {s['max_wait']} (alarm #{w.alarm_id}, "
+          f"priority {w.priority}, arrived at tick {w.tick})")
+    by_id = {a.alarm_id: a for a in alarms}
+    k = max(args.show, 0)
+    shown = ", ".join(f"{t}: #{a} p{by_id[a].priority} t{by_id[a].tick}" for t, a in ref.releases()[:k])
+    if k:
+        print(f" First {min(k, len(ref.order))} releases (tick: alarm priority arrival): {shown}")
+    return 0 if not problems else 3
+
+
+def _alarms_check(args):
+    t0 = time.perf_counter()
+    n = valid = same_bucket = same_list = list_runs = alarms_total = 0
+    backlog, peak, bad, skipped = [], (0, ""), [], []
+    for c in iter_cases(args.data, sheets=D_SHEETS):
+        if args.tier and c.tier != args.tier:
+            continue
+        validate_case(c)
+        if not c.usable(MODULE_PARTS["D"]):
+            skipped.append(c.case_id)
+            continue
+        n += 1
+        alarms = c.incidents
+        alarms_total += len(alarms)
+        h, b = dispatch_alarms(c, "binary-heap"), dispatch_alarms(c, "bucket")
+        problems = check_dispatch(alarms, h)
+        valid += not problems
+        bad += [f"{c.case_id}: {p}" for p in problems]
+        if (b.order, b.ticks) == (h.order, h.ticks):
+            same_bucket += 1
+        else:
+            bad.append(f"{c.case_id}: bucket order differs from binary-heap")
+        if len(alarms) <= LIST_MAX_N:
+            list_runs += 1
+            ls = dispatch_alarms(c, "list-scan")
+            if (ls.order, ls.ticks) == (h.order, h.ticks):
+                same_list += 1
+            else:
+                bad.append(f"{c.case_id}: list-scan order differs from binary-heap")
+        s = summary(alarms, h)
+        backlog.append(s["waiting_at_last_arrival"] / s["alarms"])
+        if s["peak"] > peak[0]:
+            peak = (s["peak"], c.case_id)
+        if n % 500 == 0:
+            print(f" ... {n} cases checked ({time.perf_counter() - t0:.0f} s)")
+    print(f"Module D on {'tier ' + args.tier if args.tier else 'all tiers'} ({time.perf_counter() - t0:.0f} s), "
+          f"{alarms_total:,} alarms:")
+    print(f" binary-heap order valid (urgency, one per tick): {valid}/{n} cases")
+    print(f" bucket = binary-heap:                          {same_bucket}/{n} cases")
+    print(f" list-scan = binary-heap (n <= {LIST_MAX_N} alarms):     {same_list}/{list_runs} cases")
+    if backlog:
+        backlog.sort()
+        print(f" share still waiting after the last arrival tick: median {100 * backlog[len(backlog) // 2]:.1f}%, "
+              f"max {100 * backlog[-1]:.1f}%; largest queue {peak[0]} alarms (case {peak[1]})")
+    print(f" {len(skipped)} skipped (incident data unusable)")
+    for line in bad[:20]:
+        print("  " + line)
+    if len(bad) > 20:
+        print(f"  ... {len(bad) - 20} more")
+    return 0 if not bad else 3
+
 
 def cmd_bench(args):
     if args.list:
@@ -498,6 +602,17 @@ def build_parser():
                    help="check every case: Dijkstra certificate, valid routes, Bellman-Ford agreement (V <= 200)")
     b.add_argument("--tier", choices=TIERS, help="with --check: only this tier")
     b.set_defaults(func=cmd_route)
+
+    q = sub.add_parser("alarms", help="Module D: emergency queue (binary heap vs list scan, bucket queue extra)")
+    q.add_argument("--data", default=DEFAULT_DATA)
+    q.add_argument("--case", help="case_id, e.g. 1-43")
+    q.add_argument("--day", type=int, choices=range(1, 8), metavar="1..7",
+                   help="campaign day: Days 2 and 5 add a priority-9 / priority-10 alarm at tick 0")
+    q.add_argument("--show", type=int, default=10, help="how many releases to print (default 10)")
+    q.add_argument("--check", action="store_true",
+                   help="every case: valid order, heap = buckets, heap = list scan (n <= 1000)")
+    q.add_argument("--tier", choices=TIERS, help="with --check: only this tier")
+    q.set_defaults(func=cmd_alarms)
 
     h = sub.add_parser("bench", help="benchmark harness: experiment plan, environment record, growth fits")
     h.add_argument("--list", action="store_true", help="print the experiment plan (runs nothing)")
