@@ -1,0 +1,9 @@
+date           : 2026-11-20 10:41:49 +0500
+os             : Windows-11-10.0.26200-SP0
+machine        : AMD64
+processor      : Intel64 Family 6 Model 142 Stepping 12, GenuineIntel
+logical_cpus   : 8
+python         : 3.13.9
+implementation : CPython
+timer          : time.perf_counter (QueryPerformanceCounter(), resolution 1.0e-07 s)
+method         : single thread, 1 discarded warm-up run, median of 5 timed runs with IQR, gc off during each run, input built before timing, memory by tracemalloc in a separate run, DNF if a run exceeds 300 s

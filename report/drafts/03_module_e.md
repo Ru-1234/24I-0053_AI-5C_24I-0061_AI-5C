@@ -1,6 +1,6 @@
 # 3. Module E — Radio logs
 
-Owner: Romaisa (24I-0061). Code: `src/modules/radio.py`. Tests: `tests/unit/test_radio.py`, `tests/integration/test_radio_master.py`, reference `tests/reference/radio_reference.py`.
+Code: `src/modules/radio.py`. Tests: `tests/unit/test_radio.py`, `tests/integration/test_radio_master.py`, reference `tests/reference/radio_reference.py`.
 
 ## 3.1 Decisions and the problems behind them
 

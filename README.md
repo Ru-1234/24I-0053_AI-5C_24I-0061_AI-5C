@@ -13,12 +13,13 @@ Repository: https://github.com/Ru-1234/24I-0053_AI-5C_24I-0061_AI-5C
 | `src/modules/inventory.py` | Module A (relief inventory): knapsack DP and the greedy-by-ratio baseline |
 | `src/modules/routes.py` | Module B (route planning): Dijkstra on our own binary heap, BFS reachability and fewest-roads route; baseline Bellman-Ford |
 | `src/modules/radio.py` | Module E (radio logs): KMP phrase search, edit-distance DP with edit script, Huffman code; baselines naive search, plain recursion, fixed 6-bit code |
-| `src/main.py` | Command line: `check`, `sample`, `record-version`, `load`, `route`, `radio` |
+| `src/bench/` | Benchmark harness: timer (warm-up, median of 5, IQR), operation counts, memory, `results.csv` writer, pooling, synthetic maps, growth fits, the experiment plan |
+| `src/main.py` | Command line: `check`, `sample`, `record-version`, `load`, `route`, `radio`, `bench` |
 | `tests/` | Unit and integration tests, plus our Iteration 1 one-case workbooks in `tests/data/` |
 | `tests/reference/` | Trusted reference methods used only by the tests (exhaustive search for Module A; Floyd–Warshall for Module B; `str.find`, memoised recursion and a heapq Huffman cost for Module E) |
 | `data/` | Master dataset version record and checksums (the CSV files themselves are not committed) |
 | `report/drafts/` | Draft sections of the final report |
-| `prediction_log.md` | Prediction log for the experiments |
+| `prediction_log.md` | Prediction log for the experiments (entries P1–P10, written before any run) |
 
 ## 2. Setup
 
@@ -62,6 +63,9 @@ python -m src.main route --case 1-04 --day 6  # the same on campaign day 6 (all 
 python -m src.main route --check --tier S   # every tier-S case: Dijkstra certificate, valid routes, Bellman-Ford agreement
 python -m src.main radio --case 1-49        # Module E on one case: matches, edit script, codes, op counts
 python -m src.main radio --check --tier S   # every tier-S case: published counts, edit_bound, valid code
+python -m src.main bench --list             # the experiment plan: inputs, sizes, algorithms, counted operations
+python -m src.main bench --env              # write results/environment.txt (hardware, software, method)
+python -m src.main bench --fit results/results.csv [--metric time_s|ops|mem_bytes]   # growth fits of a results file
 ```
 
 - `check` streams the dataset one case at a time and writes the full issue list to `results/validation_log.txt`.
@@ -98,12 +102,12 @@ case.crates, case.capacity, case.claims              # typed data for the module
 python -m unittest discover -s tests -t .
 ```
 
-156 tests. Tests that need the master dataset are skipped when `data/master/` is absent.
+195 tests. Tests that need the master dataset are skipped when `data/master/` is absent.
 
 | Folder | Contents |
 |---|---|
-| `tests/unit/` | Loader, checksum, sample and validation-layer tests on a small hand-checked fixture (`tests/fixtures.py`). Also tests for the master-release format: extra columns, streaming, several report pairs, waves numbered from 0. Module A: DP against exhaustive search on 400 random small inputs (seed 10), capacity invariant, tie rule, exact ratio order, greedy trap, empty / zero-capacity / nothing-fits cases, invalid input, values of the day. Module B: hand distances on the fixture map, directed costs (the source penalty is never paid), rerouting around each wave, the landslide cut-off ("no route"), tie rules, a trap-48-style chain against a two-road detour, a 3,000-location path (no recursion), Dijkstra, Bellman-Ford and BFS against Floyd–Warshall on 300 random maps (seed 10), every route on open roads only, op counts, campaign-day changes, invalid input. Module E: overlapping matches, failure function against its definition, KMP and naive search against `str.find` on 450 random texts (seed 10), the 2n comparison bound of KMP and the n·m cost of naive search on a near-miss text; edit-distance DP against memoised recursion and plain recursion on 340 random pairs, the edit script turns a into b with exactly `distance` edits, traceback tie rule, recursion DNF; Huffman cost equal to the heapq reference on 200 random logs, prefix-free check, decode(encode(log)) = log, tie rule, single-symbol log, fixed 6-bit code; invalid input. |
-| `tests/integration/` | The command line end-to-end. Every workbook in `tests/data/` (tier S, tier M, traps 48 and 49) must load with zero issues. When `data/master/` is present, the full master check must give `CHECKSUM OK` and 0 issues; the Module A DP must equal `cargo_opt` on every tier-S case; on every trap-47 case the DP must be valid and never worse than greedy; both algorithms must respect the capacity on the seed-10 samples. Module B: the `route` command on the fixture (one case, a flood day with no route, a dearer fewest-roads route, `--check`, an unusable network skipped). With the master: Dijkstra = Bellman-Ford = Floyd–Warshall on every tier-S case (open map and all waves closed); every campaign day of every tier-S case gives a valid route on open roads; on the seed-10 samples the Dijkstra certificate holds on every day and Bellman-Ford agrees on day 1; on every landslide case the "no route" answers match the reachable set; on every trap-48 case the fewest-roads route has the fewest roads and never costs less than the cheapest. Module E: the `radio` command on the fixture (one case, `--check`, a wrong count and an edit_bound below the distance are reported with exit code 3). With the master: KMP finds exactly the published count of every phrase on every tier-S case and every trap-49 case, with at most 2n comparisons per phrase; on the seed-10 samples KMP = naive = `str.find`; the edit distance is ≤ `edit_bound` with a valid script on every tier-S and tier-M case and on the L/X samples; the Huffman code is valid and optimal on tier S and the samples; on the trap-49 samples at least four phrases are near misses at half of all start positions. |
+| `tests/unit/` | Loader, checksum, sample and validation-layer tests on a small hand-checked fixture (`tests/fixtures.py`). Also tests for the master-release format: extra columns, streaming, several report pairs, waves numbered from 0. Module A: DP against exhaustive search on 400 random small inputs (seed 10), capacity invariant, tie rule, exact ratio order, greedy trap, empty / zero-capacity / nothing-fits cases, invalid input, values of the day. Module B: hand distances on the fixture map, directed costs (the source penalty is never paid), rerouting around each wave, the landslide cut-off ("no route"), tie rules, a trap-48-style chain against a two-road detour, a 3,000-location path (no recursion), Dijkstra, Bellman-Ford and BFS against Floyd–Warshall on 300 random maps (seed 10), every route on open roads only, op counts, campaign-day changes, invalid input. Module E: overlapping matches, failure function against its definition, KMP and naive search against `str.find` on 450 random texts (seed 10), the 2n comparison bound of KMP and the n·m cost of naive search on a near-miss text; edit-distance DP against memoised recursion and plain recursion on 340 random pairs, the edit script turns a into b with exactly `distance` edits, traceback tie rule, recursion DNF; Huffman cost equal to the heapq reference on 200 random logs, prefix-free check, decode(encode(log)) = log, tie rule, single-symbol log, fixed 6-bit code; invalid input. Benchmark harness: the timer on a fake clock (warm-up discarded, median and IQR of 5 runs, input built once, DNF on a run over 5 minutes, FAIL on a wrong output or on counts that change between runs), memory beyond the input, the results.csv columns and round trip; the fits against a hand-computed example (slope, intercept, R², 95 % interval), exact power and exponential laws, `statistics.linear_regression` on 50 random data sets, and the interval's coverage (about 95 % on 400 noisy fits); pooling rules on the fixture (renumbered crates, shifted alarm ticks, logs joined by `_`); synthetic maps (connected, u < v, no repeated pair, minutes 1–60, penalties {0, 1, 2, 4, 6}, deep vs shallow, seeded). |
+| `tests/integration/` | The command line end-to-end. Every workbook in `tests/data/` (tier S, tier M, traps 48 and 49) must load with zero issues. When `data/master/` is present, the full master check must give `CHECKSUM OK` and 0 issues; the Module A DP must equal `cargo_opt` on every tier-S case; on every trap-47 case the DP must be valid and never worse than greedy; both algorithms must respect the capacity on the seed-10 samples. Module B: the `route` command on the fixture (one case, a flood day with no route, a dearer fewest-roads route, `--check`, an unusable network skipped). With the master: Dijkstra = Bellman-Ford = Floyd–Warshall on every tier-S case (open map and all waves closed); every campaign day of every tier-S case gives a valid route on open roads; on the seed-10 samples the Dijkstra certificate holds on every day and Bellman-Ford agrees on day 1; on every landslide case the "no route" answers match the reachable set; on every trap-48 case the fewest-roads route has the fewest roads and never costs less than the cheapest. Module E: the `radio` command on the fixture (one case, `--check`, a wrong count and an edit_bound below the distance are reported with exit code 3). With the master: KMP finds exactly the published count of every phrase on every tier-S case and every trap-49 case, with at most 2n comparisons per phrase; on the seed-10 samples KMP = naive = `str.find`; the edit distance is ≤ `edit_bound` with a valid script on every tier-S and tier-M case and on the L/X samples; the Huffman code is valid and optimal on tier S and the samples; on the trap-49 samples at least four phrases are near misses at half of all start positions. Benchmark: `bench --list`, `--env`, `--fit` and their errors; with the master, the pools from 1-40 on reach the largest planned size of every experiment (1,600 crates, 16,000 alarms, 400,000 log symbols, 1,024-symbol reports) and case 1-49 is long enough for its experiments. Nothing is timed by the tests. |
 | `tests/reference/` | `brute_force.py`: exhaustive search over all subsets (n ≤ 20), the reference for Module A. `route_reference.py`: Floyd–Warshall on an adjacency matrix (cheapest cost and fewest roads), the reference for Module B. `radio_reference.py`: all overlapping matches with `str.find`, edit distance by memoised recursion, minimum code length by Huffman merges on `heapq`; the references for Module E. Both are kept outside `src/`. |
 
 ## 6. Module A — relief inventory
@@ -179,11 +183,43 @@ python -m unittest discover -s tests -t .
 - Bellman-Ford: `relaxations` = directed steps examined (passes × 2E); `improvements`; `passes`.
 - BFS: `visits` = locations taken from the queue; `edges` = directed steps examined.
 
-## 9. Architecture
+## 9. Benchmark harness
+
+`src/bench/` measures the modules for the experiments of Section 7.3. It is used by the experiment runs; the tests only check that it measures correctly.
+
+**Measurement method** (`timer.py`, the same for every experiment):
+- The input is built once before timing (loading, pooling and map generation are never timed).
+- One discarded warm-up run, then 5 timed runs with `time.perf_counter()`, single-threaded, garbage collector off during each run.
+- Reported time = median of the 5 runs; spread = interquartile range Q3 − Q1 (`statistics.quantiles(..., method="inclusive")`).
+- Operation counts come from each result's own `ops` dict. They are deterministic; a run with different counts is a FAIL.
+- Memory = peak Python allocation during one extra run under `tracemalloc`, after the timed runs. The input exists before tracing starts, so this is memory beyond the input.
+- DNF: a run over 5 minutes. If the warm-up is over the limit, the timed runs are skipped. A result whose note starts with `DNF` (the recursion budget) is also DNF. Before a size is run, `should_skip` predicts its time from the sizes already measured; if the prediction is over 5 minutes the size is recorded as DNF with the predicted time.
+- An optional check function compares the output with its contract; any problem makes the row FAIL.
+- `bench --env` writes the machine, OS, Python version, timer resolution and this method to `results/environment.txt`.
+
+**results.csv** (`results.py`): one row per run with exactly the columns of Section 7.3: `module, experiment, algorithm, instance, size, size2, time_s, time_iqr_s, ops, mem_bytes, status, note`. `ops` is the experiment's main count; preprocessing counts go in the note as `pre: name=value`. Appending to a file with another header is refused.
+
+**Inputs larger than one case** (`pool.py`, `synth.py`), following Section 4.3:
+- Crates of consecutive master cases are appended and renumbered from 1.
+- Alarm ticks of each case are shifted so that its first alarm comes one tick after the previous case's last; ids renumbered from 1.
+- Logs are joined by one `_`. Reports are pooled the same way (the statement has no rule for reports; we use the log rule).
+- Every pool is cut to exactly the requested size, and every case is validated and must be usable by the module.
+- Networks are never pooled. Larger maps are synthetic, from seed 10: a random spanning tree plus extra roads, minutes 1–60, penalties from {0, 1, 2, 4, 6}, location 0 the HQ with penalty 0. Two shapes: a *corridor* (each location attached to one of the 8 before it, extra roads at most 16 back: deep routes) and a *random* map (uniform random tree and extra roads: shallow routes). Roads are shuffled before they are numbered, so Bellman-Ford's road order is not aligned with the tree.
+
+**Growth fits** (`fit.py`, standard library only):
+- Log-log least squares for polynomial growth (ln y = a + b ln x, slope b) and semi-log for exponential growth (ln y = a + b x, base e^b).
+- Each fit reports the slope or base with its 95 % confidence interval (b ± t(0.975, n − 2)·SE(b), Student's t from a table), R², the relative error |prediction − measurement| / measurement at every size (mean and maximum), and a hold-out error: the fit without the largest size predicts it.
+- A growth claim needs at least 5 sizes; fits on fewer are marked as such.
+
+**Experiment plan** (`plan.py`, `bench --list`): ten experiments (A1-n, A2-W, B1-deep, B2-shallow, D1, E1-typical, E1-nearmiss, E2-dp, E2-rec, E3), each with its inputs, its sizes (ratio 2, at least 5), the primary and baseline algorithms on identical inputs, the counted operation and the growth model. The predictions for every experiment are in `prediction_log.md` (P1–P10), committed before any run.
+
+## 10. Architecture
 
 ```
 master CSVs ──> src/loader ──> src/validation ──> src/modules
                (typed Case)    (Issues, require)   (A: inventory, B: routes, E: radio)
+                                                         │
+                                       src/bench ────────┘  (times the modules on pooled / synthetic inputs)
 ```
 
 **Loader** (`src/loader/`). It has three entry points:
@@ -202,7 +238,7 @@ The loader turns every row into typed records (`Crate`, `Location`, `Road`, `Ala
 
 Issues are tagged by data part (`crates`, `network`, `incidents`, `radio`), so a bad radio log blocks only Module E. A module calls `require(case, "A")` before it runs. This raises `InvalidInputError` with a readable message instead of returning a wrong answer.
 
-## 10. Changes since the proposal
+## 11. Changes since the proposal
 
 Master dataset used: **master_release_v1** (SHA-256 of every file in `data/DATASET_VERSION.txt`).
 
@@ -211,9 +247,11 @@ Master dataset used: **master_release_v1** (SHA-256 of every file in `data/DATAS
 | 2026-11-16 | Campaign wave *i* = the *i*-th wave in ascending `wave_no` order (i mod number of waves). | The statement indexes waves from 0. In the release some groups number waves from 0 and others from 1, so the position in sorted order is used, not the number. |
 | 2026-11-19 | Module B's fewest-roads route is the BFS route with neighbours in ascending id, as defined in Section 4.4 of the statement. | The Iteration 1 validator used the cheapest of all fewest-roads routes (its trap-48 check); the statement's definition fixes one route, so every correct implementation gives the same output. |
 | 2026-11-19 | Dijkstra uses our own binary heap instead of Python's `heapq`. | Section 7.1: a library routine may not appear inside the algorithm being evaluated. |
+| 2026-11-20 | The recursion baseline of Module E (experiment E2-rec) uses consecutive sizes m = 6 … 12 and a semi-log fit, not geometric sizes. | Section 7.3 asks for geometric sizes, but doubling an exponential algorithm's size (6, 12, 24) leaves one usable point; Section 7.3 also prescribes the semi-log fit for exponential growth, which needs evenly spaced sizes. |
+| 2026-11-20 | Reports are pooled like logs (joined by `_`) for experiment E2-dp. | Section 4.3 gives pooling rules for logs but not for reports; reports are radio texts over the same alphabet. |
 | 2026-11-16 | If a case has several report pairs, Module E uses the first pair in file order; all pairs are kept in `case.extra["report_pairs"]`. | Group 46's cases have 3–6 pairs each and were accepted by the course staff. |
 
-## 11. Known limitations
+## 12. Known limitations
 
 - The validation layer checks what our algorithms assume. It does not re-check the Iteration 1 generation rules (signatures, variety, trap strength); the Iteration 1 validator in `validator/` does that.
 - `iter_cases` needs every table grouped in the order of `cases.csv` (true for master_release_v1). If a table were not grouped that way, it stops with an error, and `load()` should be used instead.
@@ -222,3 +260,6 @@ Master dataset used: **master_release_v1** (SHA-256 of every file in `data/DATAS
 - The plain-recursion baseline finishes only on very short reports (two 8-symbol reports take about 400,000 calls; at 9 + 9 symbols it exceeds the 2,000,000-call budget), so on master reports it stops with DNF.
 - Module B's Dijkstra uses lazy deletion, so the heap can hold up to one entry per improvement (at most E + 1), not V. A decrease-key heap would bound it by V at the cost of a position index.
 - The Bellman-Ford baseline is O(V·E) in the worst case. `route --check` therefore compares it with Dijkstra only on maps with V ≤ 200 (tiers S and M); on larger maps the optimality certificate is used instead. Its early stop makes its pass count depend on the order of the roads: roads listed along a long chain can let it finish in very few passes.
+- The harness cannot stop a run in the middle: a run is recognised as DNF only after it ends (or skipped in advance when the fit of the smaller sizes predicts more than 5 minutes). A run that hangs must be stopped by hand.
+- `tracemalloc` counts Python allocations only. All our data structures are Python objects or `array`s, so this covers them, but it does not see memory used inside C libraries.
+- Times are wall-clock times on one laptop; background programs add noise, which the median and IQR of 5 runs reduce but do not remove.

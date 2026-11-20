@@ -9,6 +9,9 @@
   python -m src.main radio --check [--tier S] [--data data/master]           Module E vs published counts, edit_bound
   python -m src.main route --case 3-48 [--day 1..7] [--target T] [--data data/master]  Module B on one case
   python -m src.main route --check [--tier S] [--data data/master]           Module B certificates, BF agreement
+  python -m src.main bench --list                                            the experiment plan (nothing is run)
+  python -m src.main bench --env [--out results/environment.txt]            record hardware and software
+  python -m src.main bench --fit results/results.csv [--metric time_s]       growth fits of a results file
 
 --data is the master folder (one CSV per sheet) or an .xlsx workbook with the same sheets.
 """
@@ -29,6 +32,7 @@ from .modules.radio import (search_phrases, count_mismatches, compare_reports, c
                             check_script, check_code)
 from .modules.routes import (case_network, dijkstra, bellman_ford, bfs, extract_route, check_route,
                              check_distances, day_closures, day_target, CAMPAIGN_DAY_TARGET)
+from .bench import describe_plan, environment_text, read_rows, fit_table
 
 DEFAULT_DATA = os.path.join("data", "master")
 OUR_MODULES = ("A", "B", "D", "E")
@@ -410,6 +414,38 @@ def _route_check(args):
     return 0 if not bad else 3
 
 
+def cmd_bench(args):
+    if args.list:
+        print(describe_plan())
+        return 0
+    if args.env:
+        text = environment_text()
+        folder = os.path.dirname(args.out)
+        if folder:
+            os.makedirs(folder, exist_ok=True)
+        with open(args.out, "w", encoding="utf-8") as f:
+            f.write(text)
+        print(text, end="")
+        print(f"written to {args.out}")
+        return 0
+    if args.fit:
+        if not os.path.exists(args.fit):
+            raise InvalidInputError(f"results file {args.fit} does not exist")
+        try:
+            rows = read_rows(args.fit)
+        except ValueError as e:
+            raise InvalidInputError(str(e))
+        table = fit_table(rows, metric=args.metric)
+        if not table:
+            print(f"{args.fit}: no rows")
+            return 0
+        print(f"growth fits of {args.metric} ({len(rows)} rows in {args.fit})")
+        for ename, alg, _, msg in table:
+            print(f"  {ename:12s} {alg:13s} {msg}")
+        return 0
+    raise InvalidInputError("give --list, --env or --fit RESULTS_CSV")
+
+
 def build_parser():
     p = argparse.ArgumentParser(prog="python -m src.main", description="LIFELINE relief-command engine")
     sub = p.add_subparsers(dest="cmd", required=True)
@@ -462,6 +498,15 @@ def build_parser():
                    help="check every case: Dijkstra certificate, valid routes, Bellman-Ford agreement (V <= 200)")
     b.add_argument("--tier", choices=TIERS, help="with --check: only this tier")
     b.set_defaults(func=cmd_route)
+
+    h = sub.add_parser("bench", help="benchmark harness: experiment plan, environment record, growth fits")
+    h.add_argument("--list", action="store_true", help="print the experiment plan (runs nothing)")
+    h.add_argument("--env", action="store_true", help="write the hardware/software record")
+    h.add_argument("--out", default=os.path.join("results", "environment.txt"), help="with --env: output file")
+    h.add_argument("--fit", metavar="RESULTS_CSV", help="least-squares growth fits of a results file")
+    h.add_argument("--metric", default="time_s", choices=("time_s", "ops", "mem_bytes"),
+                   help="with --fit: which column to fit (default time_s)")
+    h.set_defaults(func=cmd_bench)
     return p
 
 
