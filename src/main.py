@@ -14,6 +14,10 @@
   python -m src.main bench --list                                            the experiment plan (nothing is run)
   python -m src.main bench --env [--out results/environment.txt]            record hardware and software
   python -m src.main bench --fit results/results.csv [--metric time_s]       growth fits of a results file
+  python -m src.main bench --run all|A1-n ... [--replace] [--data data/master] [--results results/results.csv]
+                                                                             run experiments, append to results.csv
+  python -m src.main bench --report results/results.csv [--plots results/plots] [--tables results/tables.md]
+                                                                             plots, comparison and fit tables
 
 --data is the master folder (one CSV per sheet) or an .xlsx workbook with the same sheets.
 """
@@ -37,6 +41,7 @@ from .modules.routes import (case_network, dijkstra, bellman_ford, bfs, extract_
 from .modules.alarms import (dispatch_alarms, day_alarms, check_dispatch, summary, ALGORITHMS as D_ALGORITHMS,
                              CAMPAIGN_DAY_ALARM)
 from .bench import describe_plan, environment_text, read_rows, fit_table
+from .bench.plan import POOL_START, NEARMISS_CASE
 
 DEFAULT_DATA = os.path.join("data", "master")
 OUR_MODULES = ("A", "B", "D", "E")
@@ -547,7 +552,33 @@ def cmd_bench(args):
         for ename, alg, _, msg in table:
             print(f"  {ename:12s} {alg:13s} {msg}")
         return 0
-    raise InvalidInputError("give --list, --env or --fit RESULTS_CSV")
+    if args.run:
+        from .bench.run import run, RunError
+        from .bench.pool import PoolError
+        print(f"results file: {args.results}  (data: {args.data})")
+        t0 = time.perf_counter()
+        try:
+            rows = run(args.run, args.data, args.results, replace=args.replace, start=args.start,
+                       nearmiss=args.nearmiss)
+        except (RunError, PoolError) as e:
+            raise InvalidInputError(str(e))
+        counts = Counter(r.status for r in rows)
+        print(f"{len(rows)} rows written to {args.results} in {time.perf_counter() - t0:.0f} s: "
+              + ", ".join(f"{k} {v}" for k, v in sorted(counts.items())))
+        return 0 if not counts.get("FAIL") else 3
+    if args.report:
+        if not os.path.exists(args.report):
+            raise InvalidInputError(f"results file {args.report} does not exist")
+        from .bench.report import make_report
+        try:
+            rows, written = make_report(args.report, args.plots, args.tables)
+        except ValueError as e:
+            raise InvalidInputError(str(e))
+        print(f"{len(rows)} rows of {args.report}")
+        for w in written:
+            print(f"  wrote {w}")
+        return 0
+    raise InvalidInputError("give --list, --env, --fit RESULTS_CSV, --run NAMES or --report RESULTS_CSV")
 
 
 def build_parser():
@@ -614,13 +645,25 @@ def build_parser():
     q.add_argument("--tier", choices=TIERS, help="with --check: only this tier")
     q.set_defaults(func=cmd_alarms)
 
-    h = sub.add_parser("bench", help="benchmark harness: experiment plan, environment record, growth fits")
+    h = sub.add_parser("bench", help="benchmark harness: plan, environment record, experiment runs, plots, fits")
     h.add_argument("--list", action="store_true", help="print the experiment plan (runs nothing)")
     h.add_argument("--env", action="store_true", help="write the hardware/software record")
     h.add_argument("--out", default=os.path.join("results", "environment.txt"), help="with --env: output file")
     h.add_argument("--fit", metavar="RESULTS_CSV", help="least-squares growth fits of a results file")
     h.add_argument("--metric", default="time_s", choices=("time_s", "ops", "mem_bytes"),
                    help="with --fit: which column to fit (default time_s)")
+    h.add_argument("--run", nargs="+", metavar="NAME", help="run experiments (names from --list, or all)")
+    h.add_argument("--data", default=DEFAULT_DATA, help="with --run: master folder (default data/master)")
+    h.add_argument("--results", default=os.path.join("results", "results.csv"),
+                   help="with --run: results file to append to (default results/results.csv)")
+    h.add_argument("--replace", action="store_true",
+                   help="with --run: remove the old rows of these experiments first")
+    h.add_argument("--start", default=POOL_START, help=f"with --run: first pooled case (default {POOL_START})")
+    h.add_argument("--nearmiss", default=NEARMISS_CASE,
+                   help=f"with --run: trap-49 case for E1-nearmiss and E2-rec (default {NEARMISS_CASE})")
+    h.add_argument("--report", metavar="RESULTS_CSV", help="write plots and tables of a results file")
+    h.add_argument("--plots", default=os.path.join("results", "plots"), help="with --report: plot folder")
+    h.add_argument("--tables", default=os.path.join("results", "tables.md"), help="with --report: tables file")
     h.set_defaults(func=cmd_bench)
     return p
 

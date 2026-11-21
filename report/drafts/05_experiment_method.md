@@ -10,7 +10,7 @@ This section fixes how every experiment is measured, before any experiment is ru
 |---|---|---|
 | Time | One discarded warm-up run, then the median of 5 timed runs with `time.perf_counter()`; spread = interquartile range Q3 − Q1 (inclusive quartiles). Single thread, garbage collector off during each run. | warm-up, median of 5, IQR, single-threaded |
 | What is timed | Only the algorithm call. The input (loaded cases, pools, synthetic maps, adjacency lists) is built once before the first run. | excluding data loading |
-| Memory | Peak Python allocation during one extra run under `tracemalloc`, after the timed runs, so tracing never slows a timed run. The input exists before tracing starts. | memory beyond the input |
+| Memory | Peak Python allocation during one extra run under `tracemalloc`, after the timed runs, so tracing never slows a timed run. The input exists before tracing starts. Only for rows whose median run took at most 5 s (tracing makes our code up to about 25 times slower), and never for the plain recursion. | memory beyond the input |
 | Operations | The counters each module already returns in its `ops` dict; preprocessing counters kept apart. The counts are deterministic: a timed run whose counts differ from the warm-up's is a FAIL. | one meaningful operation per family, preprocessing separately |
 | DNF | A run over 5 minutes. When the warm-up is over the limit the remaining runs are skipped. Before each size, the fit of the smaller sizes predicts its time; a size predicted over 5 minutes is recorded as DNF with the predicted value. | DNF after 5 minutes; report the largest finished size and predict the missing point |
 | Correctness | An optional check compares each output with its contract (e.g. route on open roads, load within capacity); a problem makes the row FAIL. | — |
@@ -61,6 +61,7 @@ The fit code uses only the standard library. Its tests compare it with a hand-co
 - **Exponential baseline sizes.** Section 7.3 asks for geometric sizes, but for the plain recursion of E2 doubling (6, 12, 24, …) gives only one more usable point: m = 24 would run for years. E2-rec therefore uses consecutive sizes 6 … 12 with a semi-log fit, which is the fit Section 7.3 asks for exponential growth.
 - **A2-W.** The size variable of A2 is the capacity W, not n; the fit uses W (column `size2`).
 - **E2-rec has no call budget.** In the `radio` command the recursion stops after 2,000,000 calls; in the experiment only the 5-minute DNF rule applies, so the real growth is measured.
+- **Memory only for runs up to 5 s.** `tracemalloc` traces every new Python object, which made our code up to about 25 times slower in trial runs; for Bellman-Ford at V = 16,000 the memory run alone would take over 10 minutes. Rows with a median over 5 s therefore have no memory value (the note says so).
 - **D1** is planned and predicted now, before Module D exists (Day 6), so the prediction cannot be shaped by its first runs.
 
 ## 5.6 Hardware and software

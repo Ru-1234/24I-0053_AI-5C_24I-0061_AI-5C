@@ -1,0 +1,110 @@
+module,experiment,algorithm,instance,size,size2,time_s,time_iqr_s,ops,mem_bytes,status,note
+A,A1-n,dp,pool of 20 cases from 1-40,100,442,0.0120046,0.0028776,43195,30104,OK,"value 3763, weight 442; wall 0.4 s"
+A,A1-n,greedy,pool of 20 cases from 1-40,100,442,0.0008052,3.52e-05,100,15720,OK,"value 3759, weight 441; pre: comparisons=551 moves=700; wall 0.0 s"
+A,A1-n,dp,pool of 20 cases from 1-40,200,882,0.0523486,0.0009672,174394,68832,OK,"value 7414, weight 882; wall 1.6 s"
+A,A1-n,greedy,pool of 20 cases from 1-40,200,882,0.0009538,0.0003589,200,20328,OK,"value 7413, weight 882; pre: comparisons=1317 moves=1600; wall 0.0 s"
+A,A1-n,dp,pool of 20 cases from 1-40,400,1702,0.214536,0.0335223,676945,175100,OK,"value 15306, weight 1702; wall 5.8 s"
+A,A1-n,greedy,pool of 20 cases from 1-40,400,1702,0.0074155,0.0049394,400,60648,OK,"value 15305, weight 1702; pre: comparisons=3057 moves=3600; wall 0.1 s"
+A,A1-n,dp,pool of 20 cases from 1-40,800,3380,0.779907,0.0950812,2696350,497112,OK,"value 30311, weight 3380; wall 23.5 s"
+A,A1-n,greedy,pool of 20 cases from 1-40,800,3380,0.0049253,0.0006252,800,81288,OK,"value 30302, weight 3378; pre: comparisons=6901 moves=8000; wall 0.1 s"
+A,A1-n,dp,pool of 20 cases from 1-40,1600,6820,4.0241,0.0606481,10896549,1602916,OK,"value 61059, weight 6820; wall 100.3 s"
+A,A1-n,greedy,pool of 20 cases from 1-40,1600,6820,0.0131781,0.0001741,1600,245640,OK,"value 61055, weight 6819; pre: comparisons=15378 moves=17600; wall 0.2 s"
+A,A2-W,dp,"1600 crates, pool of 20 cases from 1-40",32,532,0.144138,0.0244598,835749,204120,OK,"value 15057, weight 532; wall 4.7 s"
+A,A2-W,greedy,"1600 crates, pool of 20 cases from 1-40",32,532,0.0156707,0.0022025,1600,245640,OK,"value 15057, weight 532; pre: comparisons=15378 moves=17600; wall 0.2 s"
+A,A2-W,dp,"1600 crates, pool of 20 cases from 1-40",16,1065,0.468805,0.121899,1688549,220152,OK,"value 22026, weight 1065; wall 12.1 s"
+A,A2-W,greedy,"1600 crates, pool of 20 cases from 1-40",16,1065,0.0097935,0.0010224,1600,245640,OK,"value 22026, weight 1065; pre: comparisons=15378 moves=17600; wall 0.2 s"
+A,A2-W,dp,"1600 crates, pool of 20 cases from 1-40",8,2131,0.814775,0.023459,3394149,427728,OK,"value 32221, weight 2131; wall 28.2 s"
+A,A2-W,greedy,"1600 crates, pool of 20 cases from 1-40",8,2131,0.0117981,0.001693,1600,245640,OK,"value 32221, weight 2131; pre: comparisons=15378 moves=17600; wall 0.2 s"
+A,A2-W,dp,"1600 crates, pool of 20 cases from 1-40",4,4262,2.35515,0.116159,6803749,920192,OK,"value 47348, weight 4262; wall 58.4 s"
+A,A2-W,greedy,"1600 crates, pool of 20 cases from 1-40",4,4262,0.0097626,0.001652,1600,245640,OK,"value 47348, weight 4262; pre: comparisons=15378 moves=17600; wall 0.2 s"
+A,A2-W,dp,"1600 crates, pool of 20 cases from 1-40",2,8525,5.59946,0.205784,13624549,,OK,"value 68656, weight 8525; memory not measured (median run > 5 s); wall 34.5 s"
+A,A2-W,greedy,"1600 crates, pool of 20 cases from 1-40",2,8525,0.0123275,0.0002976,1600,245640,OK,"value 68648, weight 8523; pre: comparisons=15378 moves=17600; wall 0.2 s"
+B,B1-deep,dijkstra,"synthetic corridor map, seed 10",1000,1499,0.00466,0.0008149,2998,62872,OK,depth 126 roads; pre: steps=2998; wall 0.1 s
+B,B1-deep,bellman-ford,"synthetic corridor map, seed 10",1000,1499,0.0537126,0.0019643,236842,187048,OK,depth 126 roads; passes 79; pre: steps=2998; wall 1.5 s
+B,B1-deep,bfs,"synthetic corridor map, seed 10",1000,1499,0.0006528,4.09999e-06,2998,32992,OK,depth 126 roads; pre: steps=2998; wall 0.0 s
+B,B1-deep,dijkstra,"synthetic corridor map, seed 10",2000,2999,0.0097724,0.0007527,5998,126664,OK,depth 248 roads; pre: steps=5998; wall 0.1 s
+B,B1-deep,bellman-ford,"synthetic corridor map, seed 10",2000,2999,0.211465,0.0135677,851716,527976,OK,depth 248 roads; passes 142; pre: steps=5998; wall 5.1 s
+B,B1-deep,bfs,"synthetic corridor map, seed 10",2000,2999,0.0019422,0.0001966,5998,64312,OK,depth 248 roads; pre: steps=5998; wall 0.0 s
+B,B1-deep,dijkstra,"synthetic corridor map, seed 10",4000,5999,0.0162776,0.0011782,11998,255240,OK,depth 519 roads; pre: steps=11998; wall 0.2 s
+B,B1-deep,bellman-ford,"synthetic corridor map, seed 10",4000,5999,0.865497,0.0140485,3707382,1211496,OK,depth 519 roads; passes 309; pre: steps=11998; wall 21.3 s
+B,B1-deep,bfs,"synthetic corridor map, seed 10",4000,5999,0.0054493,0.00036,11998,193016,OK,depth 519 roads; pre: steps=11998; wall 0.1 s
+B,B1-deep,dijkstra,"synthetic corridor map, seed 10",8000,11999,0.0379094,0.0072017,23998,510344,OK,depth 988 roads; pre: steps=23998; wall 0.5 s
+B,B1-deep,bellman-ford,"synthetic corridor map, seed 10",8000,11999,3.27086,0.196686,13870844,2553352,OK,depth 988 roads; passes 578; pre: steps=23998; wall 86.7 s
+B,B1-deep,bfs,"synthetic corridor map, seed 10",8000,11999,0.0095426,0.0008842,23998,448888,OK,depth 988 roads; pre: steps=23998; wall 0.2 s
+B,B1-deep,dijkstra,"synthetic corridor map, seed 10",16000,23999,0.106848,0.006719,47998,1023336,OK,depth 2012 roads; pre: steps=47998; wall 1.4 s
+B,B1-deep,bellman-ford,"synthetic corridor map, seed 10",16000,23999,14.2052,2.35979,55581684,,OK,depth 2012 roads; passes 1158; memory not measured (median run > 5 s); pre: steps=47998; wall 92.4 s
+B,B1-deep,bfs,"synthetic corridor map, seed 10",16000,23999,0.020154,0.002321,47998,967384,OK,depth 2012 roads; pre: steps=47998; wall 0.3 s
+B,B2-shallow,dijkstra,"synthetic random map, seed 10",1000,1499,0.0082471,0.0002272,2998,35636,OK,depth 8 roads; pre: steps=2998; wall 0.1 s
+B,B2-shallow,bellman-ford,"synthetic random map, seed 10",1000,1499,0.006592,0.0007077,23984,158040,OK,depth 8 roads; passes 8; pre: steps=2998; wall 0.1 s
+B,B2-shallow,bfs,"synthetic random map, seed 10",1000,1499,0.0006782,4.69e-05,2998,32984,OK,depth 8 roads; pre: steps=2998; wall 0.0 s
+B,B2-shallow,dijkstra,"synthetic random map, seed 10",2000,2999,0.0162202,0.0019235,5998,71316,OK,depth 8 roads; pre: steps=5998; wall 0.2 s
+B,B2-shallow,bellman-ford,"synthetic random map, seed 10",2000,2999,0.0303292,0.0103676,77974,470088,OK,depth 8 roads; passes 13; pre: steps=5998; wall 0.4 s
+B,B2-shallow,bfs,"synthetic random map, seed 10",2000,2999,0.0017344,0.000115,5998,64312,OK,depth 8 roads; pre: steps=5998; wall 0.0 s
+B,B2-shallow,dijkstra,"synthetic random map, seed 10",4000,5999,0.0302202,0.0034503,11998,141108,OK,depth 11 roads; pre: steps=11998; wall 0.4 s
+B,B2-shallow,bellman-ford,"synthetic random map, seed 10",4000,5999,0.0290007,0.0014709,119980,1089608,OK,depth 11 roads; passes 10; pre: steps=11998; wall 0.5 s
+B,B2-shallow,bfs,"synthetic random map, seed 10",4000,5999,0.005959,0.0017399,11998,129176,OK,depth 11 roads; pre: steps=11998; wall 0.1 s
+B,B2-shallow,dijkstra,"synthetic random map, seed 10",8000,11999,0.0838462,0.0065679,23998,347268,OK,depth 11 roads; pre: steps=23998; wall 1.1 s
+B,B2-shallow,bellman-ford,"synthetic random map, seed 10",8000,11999,0.0546663,0.0084433,239980,2321480,OK,depth 11 roads; passes 10; pre: steps=23998; wall 1.0 s
+B,B2-shallow,bfs,"synthetic random map, seed 10",8000,11999,0.017936,0.003847,23998,259352,OK,depth 11 roads; pre: steps=23998; wall 0.2 s
+B,B2-shallow,dijkstra,"synthetic random map, seed 10",16000,23999,0.210312,0.0155926,47998,792932,OK,depth 11 roads; pre: steps=47998; wall 2.3 s
+B,B2-shallow,bellman-ford,"synthetic random map, seed 10",16000,23999,0.176227,0.0343555,575976,4801640,OK,depth 11 roads; passes 12; pre: steps=47998; wall 2.5 s
+B,B2-shallow,bfs,"synthetic random map, seed 10",16000,23999,0.0276775,0.0028005,47998,520760,OK,depth 11 roads; pre: steps=47998; wall 0.3 s
+D,D1,binary-heap,pool of 20 cases from 1-40,1000,,0.0090844,0.0003426,16349,66448,OK,peak queue 365; wall 0.1 s
+D,D1,list-scan,pool of 20 cases from 1-40,1000,,0.0368204,0.0073008,179869,66392,OK,peak queue 365; wall 0.5 s
+D,D1,binary-heap,pool of 20 cases from 1-40,2000,,0.0265512,0.0073912,37865,180160,OK,peak queue 741; wall 0.2 s
+D,D1,list-scan,pool of 20 cases from 1-40,2000,,0.12271,0.0033655,731540,180160,OK,peak queue 741; wall 1.8 s
+D,D1,binary-heap,pool of 20 cases from 1-40,4000,,0.0366215,0.0101677,86135,282552,OK,peak queue 1475; wall 0.5 s
+D,D1,list-scan,pool of 20 cases from 1-40,4000,,0.517974,0.058012,2964152,282552,OK,peak queue 1475; wall 7.7 s
+D,D1,binary-heap,pool of 20 cases from 1-40,8000,,0.0921101,0.0005802,192566,719680,OK,peak queue 2973; wall 1.2 s
+D,D1,list-scan,pool of 20 cases from 1-40,8000,,1.87673,0.028723,11817875,719680,OK,peak queue 2973; wall 30.4 s
+D,D1,binary-heap,pool of 20 cases from 1-40,16000,,0.195296,0.0279188,423899,1364216,OK,peak queue 5897; wall 2.4 s
+D,D1,list-scan,pool of 20 cases from 1-40,16000,,8.36068,0.312772,48089056,,OK,peak queue 5897; memory not measured (median run > 5 s); wall 49.9 s
+E,E1-typical,kmp,pool of 20 cases from 1-40,25000,86,0.0240546,0.002399,155626,25324,OK,matches 559; pre: table_comparisons=85; wall 0.6 s
+E,E1-typical,naive,pool of 20 cases from 1-40,25000,86,0.0365982,0.001698,158429,25260,OK,matches 559; wall 0.9 s
+E,E1-typical,kmp,pool of 20 cases from 1-40,50000,86,0.0528362,0.0080642,311228,47212,OK,matches 1064; pre: table_comparisons=85; wall 1.3 s
+E,E1-typical,naive,pool of 20 cases from 1-40,50000,86,0.0643356,0.005651,316652,47148,OK,matches 1064; wall 1.7 s
+E,E1-typical,kmp,pool of 20 cases from 1-40,100000,86,0.0896176,0.0264491,633931,81028,OK,matches 1819; pre: table_comparisons=85; wall 2.5 s
+E,E1-typical,naive,pool of 20 cases from 1-40,100000,86,0.128877,0.0091979,643255,80964,OK,matches 1819; wall 3.2 s
+E,E1-typical,kmp,pool of 20 cases from 1-40,200000,86,0.219578,0.0141034,1262800,170380,OK,matches 3844; pre: table_comparisons=85; wall 4.6 s
+E,E1-typical,naive,pool of 20 cases from 1-40,200000,86,0.261386,0.0342536,1282456,170316,OK,matches 3844; wall 6.2 s
+E,E1-typical,kmp,pool of 20 cases from 1-40,400000,86,0.414995,0.053141,2511774,353956,OK,matches 8012; pre: table_comparisons=85; wall 8.3 s
+E,E1-typical,naive,pool of 20 cases from 1-40,400000,86,0.437429,0.0350346,2553094,353892,OK,matches 8012; wall 10.6 s
+E,E1-nearmiss,kmp,log of 1-49,4000,86,0.0054188,0.0001134,47764,1356,OK,matches 0; pre: table_comparisons=154; wall 0.1 s
+E,E1-nearmiss,naive,log of 1-49,4000,86,0.0438571,0.0103781,315161,1120,OK,matches 0; wall 1.0 s
+E,E1-nearmiss,kmp,log of 1-49,8000,86,0.0157875,0.0049112,95590,1356,OK,matches 0; pre: table_comparisons=154; wall 0.3 s
+E,E1-nearmiss,naive,log of 1-49,8000,86,0.0885882,0.0060445,629127,1120,OK,matches 0; wall 2.3 s
+E,E1-nearmiss,kmp,log of 1-49,16000,86,0.0281523,0.000715,191261,1516,OK,matches 5; pre: table_comparisons=154; wall 0.5 s
+E,E1-nearmiss,naive,log of 1-49,16000,86,0.170516,0.022781,1268909,1280,OK,matches 5; wall 4.0 s
+E,E1-nearmiss,kmp,log of 1-49,32000,86,0.0469661,0.0140793,382823,1516,OK,matches 5; pre: table_comparisons=154; wall 1.0 s
+E,E1-nearmiss,naive,log of 1-49,32000,86,0.322747,0.0446324,2570668,1280,OK,matches 5; wall 8.0 s
+E,E1-nearmiss,kmp,log of 1-49,64000,86,0.0825892,0.0049213,765753,2284,OK,matches 29; pre: table_comparisons=154; wall 2.0 s
+E,E1-nearmiss,naive,log of 1-49,64000,86,0.634635,0.0192394,5170856,2048,OK,matches 29; wall 16.5 s
+E,E2-dp,dp,pool of 20 cases from 1-40,64,,0.0014278,0.0009279,4096,25220,OK,distance 15; pre: trace_steps=67; wall 0.0 s
+E,E2-dp,dp,pool of 20 cases from 1-40,128,,0.0047835,0.0018473,16384,82676,OK,distance 27; pre: trace_steps=134; wall 0.0 s
+E,E2-dp,dp,pool of 20 cases from 1-40,256,,0.0213381,0.0010177,65536,295916,OK,distance 55; pre: trace_steps=272; wall 0.1 s
+E,E2-dp,dp,pool of 20 cases from 1-40,512,,0.0834961,0.009363,262144,1127952,OK,distance 110; pre: trace_steps=545; wall 1.8 s
+E,E2-dp,dp,pool of 20 cases from 1-40,1024,,0.411795,0.02238,1048576,4357776,OK,distance 183; pre: trace_steps=1080; wall 10.4 s
+E,E2-rec,recursion,report pair of 1-49,6,,0.0029907,9.49e-05,13483,,OK,distance 4; memory not measured (call stack only); wall 0.0 s
+E,E2-rec,dp,report pair of 1-49,6,,1.81e-05,7.7e-06,36,1440,OK,distance 4; pre: trace_steps=7; wall 0.0 s
+E,E2-rec,recursion,report pair of 1-49,7,,0.0151419,0.0004227,72958,,OK,distance 4; memory not measured (call stack only); wall 0.1 s
+E,E2-rec,dp,report pair of 1-49,7,,2.07e-05,1.09999e-06,49,1584,OK,distance 4; pre: trace_steps=8; wall 0.0 s
+E,E2-rec,recursion,report pair of 1-49,8,,0.0840179,0.0090449,398593,,OK,distance 4; memory not measured (call stack only); wall 0.5 s
+E,E2-rec,dp,report pair of 1-49,8,,2.53e-05,1.4e-06,64,1832,OK,distance 4; pre: trace_steps=9; wall 0.0 s
+E,E2-rec,recursion,report pair of 1-49,9,,0.435019,0.0044106,2193844,,OK,distance 4; memory not measured (call stack only); wall 2.6 s
+E,E2-rec,dp,report pair of 1-49,9,,3.13e-05,2.2e-06,81,1992,OK,distance 4; pre: trace_steps=10; wall 0.0 s
+E,E2-rec,recursion,report pair of 1-49,10,,3.38125,0.0949347,12146179,,OK,distance 4; memory not measured (call stack only); wall 19.5 s
+E,E2-rec,dp,report pair of 1-49,10,,4.81e-05,5.6e-06,100,2160,OK,distance 4; pre: trace_steps=11; wall 0.0 s
+E,E2-rec,recursion,report pair of 1-49,11,,13.4161,3.78872,67570078,,OK,distance 4; memory not measured (call stack only); wall 94.8 s
+E,E2-rec,dp,report pair of 1-49,11,,6.62e-05,5e-06,121,2336,OK,distance 4; pre: trace_steps=12; wall 0.0 s
+E,E2-rec,recursion,report pair of 1-49,12,,113.621,12.9546,377393953,,OK,distance 4; memory not measured (call stack only); wall 640.0 s
+E,E2-rec,dp,report pair of 1-49,12,,0.0001515,9.2e-06,144,2520,OK,distance 4; pre: trace_steps=13; wall 0.0 s
+E,E3,huffman,pool of 20 cases from 1-40,25000,123074,0.0054672,0.000526,25000,7626,OK,bits 123074; pre: comparisons=60 merges=37 sort_comparisons=480; wall 0.1 s
+E,E3,fixed,pool of 20 cases from 1-40,25000,150000,0.0043206,0.0002586,25000,4814,OK,bits 150000; wall 0.1 s
+E,E3,huffman,pool of 20 cases from 1-40,50000,246885,0.0085535,0.0005318,50000,7625,OK,bits 246885; pre: comparisons=60 merges=37 sort_comparisons=469; wall 0.2 s
+E,E3,fixed,pool of 20 cases from 1-40,50000,300000,0.0080685,0.0005316,50000,4775,OK,bits 300000; wall 0.2 s
+E,E3,huffman,pool of 20 cases from 1-40,100000,465661,0.0161472,0.0028337,100000,7633,OK,bits 465661; pre: comparisons=67 merges=37 sort_comparisons=476; wall 0.4 s
+E,E3,fixed,pool of 20 cases from 1-40,100000,600000,0.0164014,0.0009141,100000,4775,OK,bits 600000; wall 0.4 s
+E,E3,huffman,pool of 20 cases from 1-40,200000,949271,0.0316805,0.0020943,200000,7625,OK,bits 949271; pre: comparisons=65 merges=37 sort_comparisons=471; wall 0.7 s
+E,E3,fixed,pool of 20 cases from 1-40,200000,1200000,0.0318971,0.0013255,200000,4775,OK,bits 1200000; wall 0.7 s
+E,E3,huffman,pool of 20 cases from 1-40,400000,1933813,0.0715355,0.0063671,400000,7625,OK,bits 1933813; pre: comparisons=63 merges=37 sort_comparisons=477; wall 1.4 s
+E,E3,fixed,pool of 20 cases from 1-40,400000,2400000,0.0667145,0.0052217,400000,4775,OK,bits 2400000; wall 1.6 s
