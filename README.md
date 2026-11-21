@@ -14,13 +14,14 @@ Repository: https://github.com/Ru-1234/24I-0053_AI-5C_24I-0061_AI-5C
 | `src/modules/routes.py` | Module B (route planning): Dijkstra on our own binary heap, BFS reachability and fewest-roads route; baseline Bellman-Ford |
 | `src/modules/alarms.py` | Module D (emergency queue): release order with our own binary heap; baseline list scan; extra bucket queue (one FIFO per priority) |
 | `src/modules/radio.py` | Module E (radio logs): KMP phrase search, edit-distance DP with edit script, Huffman code; baselines naive search, plain recursion, fixed 6-bit code |
+| `src/campaign/` | Seven-day campaign coordinator: modules A, B, D and E on the calendar of one case, primary and baseline runs, readable day-by-day output and a summary of several cases |
 | `src/bench/` | Benchmark harness: timer (warm-up, median of 5, IQR), operation counts, memory, `results.csv` writer, pooling, synthetic maps, growth fits, the experiment plan, the experiment runners (`run.py`) and the plots and tables (`report.py`) |
-| `src/main.py` | Command line: `check`, `sample`, `record-version`, `load`, `route`, `alarms`, `radio`, `bench` |
+| `src/main.py` | Command line: `check`, `sample`, `record-version`, `load`, `route`, `alarms`, `radio`, `campaign`, `bench` |
 | `tests/` | Unit and integration tests, plus our Iteration 1 one-case workbooks in `tests/data/` |
 | `tests/reference/` | Trusted reference methods used only by the tests (exhaustive search for Module A; Floyd–Warshall for Module B; a tick-by-tick `heapq` simulation for Module D; `str.find`, memoised recursion and a heapq Huffman cost for Module E) |
 | `tests/fault_injection/` | Fault-injection tests: three deliberate bugs (Module A loop bound, Module D tie rule reversed, Module B penalty on the source) and the checks that catch them |
 | `data/` | Master dataset version record and checksums (the CSV files themselves are not committed) |
-| `results/` | `environment.txt` (machine and method), `results.csv` (every experiment run), `plots/` (one figure per experiment), `tables.md` (comparison and growth-fit tables) |
+| `results/` | `environment.txt` (machine and method), `results.csv` (every experiment run), `plots/` (one figure per experiment), `tables.md` (comparison and growth-fit tables), `campaign/` (the campaign runs: one file per case and `summary.md`) |
 | `report/drafts/` | Draft sections of the final report |
 | `prediction_log.md` | Prediction log for the experiments (entries P1–P10, written before any run) |
 
@@ -69,6 +70,8 @@ python -m src.main alarms --case 1-43 --day 5  # the same on campaign day 5 (one
 python -m src.main alarms --check --tier S  # every tier-S case: valid order, heap = buckets = list scan
 python -m src.main radio --case 1-49        # Module E on one case: matches, edit script, codes, op counts
 python -m src.main radio --check --tier S   # every tier-S case: published counts, edit_bound, valid code
+python -m src.main campaign --case 3-48     # seven-day campaign on one case: every day's input, decisions, checks, outcome; primary vs baseline
+python -m src.main campaign --runs          # the campaign on five cases -> results/campaign/<case>.txt and summary.md
 python -m src.main bench --list             # the experiment plan: inputs, sizes, algorithms, counted operations
 python -m src.main bench --env              # write results/environment.txt (hardware, software, method)
 python -m src.main bench --fit results/results.csv [--metric time_s|ops|mem_bytes]   # growth fits of a results file
@@ -111,7 +114,7 @@ case.crates, case.capacity, case.claims              # typed data for the module
 python -m unittest discover -s tests -t .
 ```
 
-260 tests. Tests that need the master dataset are skipped when `data/master/` is absent.
+293 tests. Tests that need the master dataset are skipped when `data/master/` is absent.
 
 ```
 python -m tests.fault_injection.inject --list    # the three injected faults
@@ -120,8 +123,8 @@ python -m tests.fault_injection.inject --all     # put each fault into a tempora
 
 | Folder | Contents |
 |---|---|
-| `tests/unit/` | Loader, checksum, sample and validation-layer tests on a small hand-checked fixture (`tests/fixtures.py`). Also tests for the master-release format: extra columns, streaming, several report pairs, waves numbered from 0. Module A: DP against exhaustive search on 400 random small inputs (seed 10), capacity invariant, tie rule, exact ratio order, greedy trap, empty / zero-capacity / nothing-fits cases, invalid input, values of the day. Module B: hand distances on the fixture map, directed costs (the source penalty is never paid), rerouting around each wave, the landslide cut-off ("no route"), tie rules, a trap-48-style chain against a two-road detour, a 3,000-location path (no recursion), Dijkstra, Bellman-Ford and BFS against Floyd–Warshall on 300 random maps (seed 10), every route on open roads only, op counts, campaign-day changes, invalid input. Module D: the fixture stream, priority before arrival, both tie rules (earlier tick, then lower id), an idle gap where the clock jumps to the next arrival, a backlog that outlasts the last arrival, all three queues against the heapq reference on 500 random streams (seed 10) and on a stream with heavy ties, the list scan's q − 1 comparisons per release, the heap's logarithmic bound, at most 10 queues looked at per bucket release, our merge sort of unordered input, `check_dispatch` catching a wrong order, a missing or repeated alarm, an early release, two releases in one tick and an unanswered tick, no alarms, one alarm, invalid input, the extra alarm of campaign days 2 and 5. Module E: overlapping matches, failure function against its definition, KMP and naive search against `str.find` on 450 random texts (seed 10), the 2n comparison bound of KMP and the n·m cost of naive search on a near-miss text; edit-distance DP against memoised recursion and plain recursion on 340 random pairs, the edit script turns a into b with exactly `distance` edits, traceback tie rule, recursion DNF; Huffman cost equal to the heapq reference on 200 random logs, prefix-free check, decode(encode(log)) = log, tie rule, single-symbol log, fixed 6-bit code; our own frequency count equals `collections.Counter` and our leaf order equals `sorted()` on 300 random inputs each, and the Huffman and fixed-code functions contain no library count or sort; invalid input. Benchmark harness: the timer on a fake clock (warm-up discarded, median and IQR of 5 runs, input built once, DNF on a run over 5 minutes, FAIL on a wrong output or on counts that change between runs), memory beyond the input, the results.csv columns and round trip; the fits against a hand-computed example (slope, intercept, R², 95 % interval), exact power and exponential laws, `statistics.linear_regression` on 50 random data sets, and the interval's coverage (about 95 % on 400 noisy fits); pooling rules on the fixture (renumbered crates, shifted alarm ticks, logs joined by `_`); synthetic maps (connected, u < v, no repeated pair, minutes 1–60, penalties {0, 1, 2, 4, 6}, deep vs shallow, seeded). Experiment runners: every experiment and algorithm end to end on tiny sizes of the fixture (a row per size, all OK, the results.csv columns, the main counts and size2 of each experiment, primary and baseline on the same input), the duplicate guard and `--replace`, the DNF rules with a fake timer (a size predicted over 5 minutes is not run and its time is predicted; after a real DNF the larger sizes are not run; no prediction from one size), the figures and tables of the report, the BFS level check. |
-| `tests/integration/` | The command line end-to-end. Every workbook in `tests/data/` (tier S, tier M, traps 48 and 49) must load with zero issues. When `data/master/` is present, the full master check must give `CHECKSUM OK` and 0 issues; the Module A DP must equal `cargo_opt` on every tier-S case; on every trap-47 case the DP must be valid and never worse than greedy; both algorithms must respect the capacity on the seed-10 samples. Module B: the `route` command on the fixture (one case, a flood day with no route, a dearer fewest-roads route, `--check`, an unusable network skipped). With the master: Dijkstra = Bellman-Ford = Floyd–Warshall on every tier-S case (open map and all waves closed); every campaign day of every tier-S case gives a valid route on open roads; on the seed-10 samples the Dijkstra certificate holds on every day and Bellman-Ford agrees on day 1; on every landslide case the "no route" answers match the reachable set; on every trap-48 case the fewest-roads route has the fewest roads and never costs less than the cheapest. Module D: the `alarms` command on the fixture (one case, campaign day 5, `--check`, unusable incidents skipped, an unknown case). With the master: on every tier-S case the binary heap, the list scan and the bucket queue give the reference order and pass `check_dispatch`; on the seed-10 samples of every tier they do so on all seven campaign days (the list scan above 1,000 alarms on day 1 only); the heap needs fewer comparisons than the list scan on the largest sample; a backlog remains after the last arrival on some sample. Module E: the `radio` command on the fixture (one case, `--check`, a wrong count and an edit_bound below the distance are reported with exit code 3). With the master: KMP finds exactly the published count of every phrase on every tier-S case and every trap-49 case, with at most 2n comparisons per phrase; on the seed-10 samples KMP = naive = `str.find`; the edit distance is ≤ `edit_bound` with a valid script on every tier-S and tier-M case and on the L/X samples; the Huffman code is valid and optimal on tier S and the samples; on the trap-49 samples at least four phrases are near misses at half of all start positions. Benchmark: `bench --list`, `--env`, `--fit` and their errors; with the master, the pools from 1-40 on reach the largest planned size of every experiment (1,600 crates, 16,000 alarms, 400,000 log symbols, 1,024-symbol reports) and case 1-49 is long enough for its experiments; every experiment runner builds its smallest planned input from the master and every algorithm's output on it passes the runner's check. Nothing on the master is timed by the tests. |
+| `tests/unit/` | Loader, checksum, sample and validation-layer tests on a small hand-checked fixture (`tests/fixtures.py`). Also tests for the master-release format: extra columns, streaming, several report pairs, waves numbered from 0. Module A: DP against exhaustive search on 400 random small inputs (seed 10), capacity invariant, tie rule, exact ratio order, greedy trap, empty / zero-capacity / nothing-fits cases, invalid input, values of the day. Module B: hand distances on the fixture map, directed costs (the source penalty is never paid), rerouting around each wave, the landslide cut-off ("no route"), tie rules, a trap-48-style chain against a two-road detour, a 3,000-location path (no recursion), Dijkstra, Bellman-Ford and BFS against Floyd–Warshall on 300 random maps (seed 10), every route on open roads only, op counts, campaign-day changes, invalid input. Module D: the fixture stream, priority before arrival, both tie rules (earlier tick, then lower id), an idle gap where the clock jumps to the next arrival, a backlog that outlasts the last arrival, all three queues against the heapq reference on 500 random streams (seed 10) and on a stream with heavy ties, the list scan's q − 1 comparisons per release, the heap's logarithmic bound, at most 10 queues looked at per bucket release, our merge sort of unordered input, `check_dispatch` catching a wrong order, a missing or repeated alarm, an early release, two releases in one tick and an unanswered tick, no alarms, one alarm, invalid input, the extra alarm of campaign days 2 and 5. Module E: overlapping matches, failure function against its definition, KMP and naive search against `str.find` on 450 random texts (seed 10), the 2n comparison bound of KMP and the n·m cost of naive search on a near-miss text; edit-distance DP against memoised recursion and plain recursion on 340 random pairs, the edit script turns a into b with exactly `distance` edits, traceback tie rule, recursion DNF; Huffman cost equal to the heapq reference on 200 random logs, prefix-free check, decode(encode(log)) = log, tie rule, single-symbol log, fixed 6-bit code; our own frequency count equals `collections.Counter` and our leaf order equals `sorted()` on 300 random inputs each, and the Huffman and fixed-code functions contain no library count or sort; invalid input. Benchmark harness: the timer on a fake clock (warm-up discarded, median and IQR of 5 runs, input built once, DNF on a run over 5 minutes, FAIL on a wrong output or on counts that change between runs), memory beyond the input, the results.csv columns and round trip; the fits against a hand-computed example (slope, intercept, R², 95 % interval), exact power and exponential laws, `statistics.linear_regression` on 50 random data sets, and the interval's coverage (about 95 % on 400 noisy fits); pooling rules on the fixture (renumbered crates, shifted alarm ticks, logs joined by `_`); synthetic maps (connected, u < v, no repeated pair, minutes 1–60, penalties {0, 1, 2, 4, 6}, deep vs shallow, seeded). Experiment runners: every experiment and algorithm end to end on tiny sizes of the fixture (a row per size, all OK, the results.csv columns, the main counts and size2 of each experiment, primary and baseline on the same input), the duplicate guard and `--replace`, the DNF rules with a fake timer (a size predicted over 5 minutes is not run and its time is predicted; after a real DNF the larger sizes are not run; no prediction from one size), the figures and tables of the report, the BFS level check. Campaign: all seven days of the fixture case by hand (destinations of the calendar, storm minutes and the closed wave on day 2, doubled penalties on day 4, values of the day, the flood cutting off the destination on day 6 with alarms still answered, no loading on day 7, the extra alarms of days 2 and 5), the baseline run uses the baseline algorithms and gives the same route costs and release order, the measures, a small trap-47 load (greedy 59 vs DP 100) and a dearer fewest-roads route are reported, unusable incidents stop the campaign, an unusable radio log only skips Module E, invalid days and plans. |
+| `tests/integration/` | The command line end-to-end. Every workbook in `tests/data/` (tier S, tier M, traps 48 and 49) must load with zero issues. When `data/master/` is present, the full master check must give `CHECKSUM OK` and 0 issues; the Module A DP must equal `cargo_opt` on every tier-S case; on every trap-47 case the DP must be valid and never worse than greedy; both algorithms must respect the capacity on the seed-10 samples. Module B: the `route` command on the fixture (one case, a flood day with no route, a dearer fewest-roads route, `--check`, an unusable network skipped). With the master: Dijkstra = Bellman-Ford = Floyd–Warshall on every tier-S case (open map and all waves closed); every campaign day of every tier-S case gives a valid route on open roads; on the seed-10 samples the Dijkstra certificate holds on every day and Bellman-Ford agrees on day 1; on every landslide case the "no route" answers match the reachable set; on every trap-48 case the fewest-roads route has the fewest roads and never costs less than the cheapest. Module D: the `alarms` command on the fixture (one case, campaign day 5, `--check`, unusable incidents skipped, an unknown case). With the master: on every tier-S case the binary heap, the list scan and the bucket queue give the reference order and pass `check_dispatch`; on the seed-10 samples of every tier they do so on all seven campaign days (the list scan above 1,000 alarms on day 1 only); the heap needs fewer comparisons than the list scan on the largest sample; a backlog remains after the last arrival on some sample. Module E: the `radio` command on the fixture (one case, `--check`, a wrong count and an edit_bound below the distance are reported with exit code 3). With the master: KMP finds exactly the published count of every phrase on every tier-S case and every trap-49 case, with at most 2n comparisons per phrase; on the seed-10 samples KMP = naive = `str.find`; the edit distance is ≤ `edit_bound` with a valid script on every tier-S and tier-M case and on the L/X samples; the Huffman code is valid and optimal on tier S and the samples; on the trap-49 samples at least four phrases are near misses at half of all start positions. Benchmark: `bench --list`, `--env`, `--fit` and their errors; with the master, the pools from 1-40 on reach the largest planned size of every experiment (1,600 crates, 16,000 alarms, 400,000 log symbols, 1,024-symbol reports) and case 1-49 is long enough for its experiments; every experiment runner builds its smallest planned input from the master and every algorithm's output on it passes the runner's check. Campaign: the `campaign` command on the fixture (one case, `--runs` writing one file per case and `summary.md`, a wrong published count reported with exit code 3, no landslide case, an unknown case). With the master: the five campaign cases include tier L and the traps; every check passes on every day of both runs; Bellman-Ford gives Dijkstra's cost and the list scan the heap's order on every day, and the DP load is never worth less than the greedy load; the landslide case skips a trip on day 6 or 7 and still answers its alarms; on 6-47 day 1 greedy loads 59 against the DP's 100; on 3-48 day 1 the fewest-roads route costs at least 1.5 times the cheapest. Nothing on the master is timed by the tests. |
 | `tests/reference/` | `brute_force.py`: exhaustive search over all subsets (n ≤ 20), the reference for Module A. `route_reference.py`: Floyd–Warshall on an adjacency matrix (cheapest cost and fewest roads), the reference for Module B. `queue_reference.py`: steps the clock one tick at a time and keeps the waiting alarms in `heapq`, the reference for Module D. `radio_reference.py`: all overlapping matches with `str.find`, edit distance by memoised recursion, minimum code length by Huffman merges on `heapq`; the references for Module E. All are kept outside `src/`. |
 | `tests/fault_injection/` | `faults.py` defines each fault as one exact line of our code and its wrong version; `test_fault_injection.py` compiles the wrong version into a separate in-memory module and asserts that the reference check finds it wrong, while the real module passes the same check (brute force for A, the heapq reference for D, Floyd–Warshall for B). If the targeted line ever changes, the test fails instead of silently testing nothing. `inject.py` copies `src/` and `tests/` to a temporary folder, puts the fault in the copy, runs the module's unit tests there and reports that they fail; the repository itself is never changed. |
 
@@ -271,13 +274,69 @@ q is the largest number of alarms waiting at once (q ≤ n).
 
 **Experiment plan** (`plan.py`, `bench --list`): ten experiments (A1-n, A2-W, B1-deep, B2-shallow, D1, E1-typical, E1-nearmiss, E2-dp, E2-rec, E3), each with its inputs, its sizes (ratio 2, at least 5), the primary and baseline algorithms on identical inputs, the counted operation and the growth model. The predictions for every experiment are in `prediction_log.md` (P1–P10), committed before any run.
 
-## 11. Architecture
+## 11. Seven-day campaign
+
+`src/campaign/` plays the seven days of Section 7.4 on one master case. Four modules work together: B (route), A (load), D (alarms) and E (radio). The player starts each day at the HQ (location 0).
+
+| Day | Event | Changes applied | Roads closed | Destination |
+|---|---|---|---|---|
+| 1 | Normal | none | none | target_0 |
+| 2 | Storm | minutes ×1.5 rounded up; tool crates (cat 3) ×2; one priority-9 alarm at tick 0 | wave 0 | target_1 |
+| 3 | Food shortage | food crates (cat 0) ×2 | wave 1 | target_2 |
+| 4 | Dangerous area | every penalty ≥ 2 doubled | wave 2 | target_0 |
+| 5 | Medical emergency | medicine crates (cat 2) ×3; one priority-10 alarm at tick 0 | wave 3 | target_1 |
+| 6 | Flood | none | all waves | target_2 |
+| 7 | Evacuation | no loading; one-way trip | all waves | target_0 |
+
+Wave *i* is the *i*-th wave in ascending `wave_no` order, *i* mod the number of waves. Values of the day are floor(value × multiplier).
+
+**One day** (`play_day`):
+1. Build today's map with the day's minutes, penalties and closures (`case_network`).
+2. BFS from the HQ: is the destination reachable? If not, the trip is skipped: no route and no loading.
+3. Choose the cheapest route (Module B). The fewest-roads route (BFS) is shown next to it as the *simple choice*.
+4. Days 1–6, only if the trip is made: load the truck with the values of the day (Module A).
+5. Release the day's alarm stream, one alarm per tick (Module D). This happens every day, also when the trip is skipped.
+
+Module E does not depend on the calendar, so it runs once per campaign: phrase counts against the published counts, the edit distance of the first report pair against `edit_bound`, and the Huffman code of the log against the fixed 6-bit code.
+
+**Primary and baseline runs.** Every campaign is played twice on identical inputs:
+
+| Module | Primary | Baseline |
+|---|---|---|
+| B route | Dijkstra | Bellman-Ford |
+| A load | knapsack DP | greedy by ratio |
+| D alarms | binary heap | list scan |
+| E radio | KMP / edit-distance DP / Huffman | naive search / plain recursion / fixed 6-bit code |
+
+**Constraints checked every day**, in both runs: the destination's reachability; the route starts at the HQ, ends at the destination, uses only open roads, and its cost is recomputed on today's map (`check_route`); the load fits the capacity, uses each crate once and is valued with the day's values (`check_load`); every alarm is released once, never before it arrives, one per tick, most urgent first (`check_dispatch`). Between the two runs: the same route cost, the same release order, and the DP load never worth less than the greedy load. Any problem is printed on its day and gives exit code 3; it never stops the campaign.
+
+**Measures** (per run): trips made and days skipped; total route cost and roads driven; total cargo value delivered; alarms answered, mean and longest wait, share still waiting after the last arrival tick; operation counts (route relaxations, DP cells or greedy comparisons, alarm comparisons); time of the days.
+
+**Output.** `campaign --case ID` prints, for every day, the input (destination, roads closed, alarms), the decisions of both runs, the constraints checked and the outcome, then Module E and the measures side by side. `campaign --runs` plays the campaign cases and writes `results/campaign/<case_id>.txt` and `results/campaign/summary.md` (cases, measures, a day-by-day table, every day where a simple choice performs poorly or the trip is infeasible, and Module E).
+
+**Campaign cases** (`--runs` without `--cases`):
+
+| Case | Why |
+|---|---|
+| 1-23 | tier M sample |
+| 1-43 | tier L sample |
+| 3-48 | trap 48: the fewest-roads route costs ≥ 1.5 × the cheapest |
+| 6-47 | trap 47: greedy loading ≤ 60 % of the optimum |
+| first tier-S landslide case (scenario 5) whose day-6 or day-7 destination is cut off | an infeasible day: the trip must be skipped |
+
+The fifth case is found in the data by the program (`find_cutoff_case`, master order), so the run is reproducible.
+
+**Difficult scenarios.** Trap 47 makes the greedy load lose about 40 % of the value: on case 6-47, day 1, greedy loads 59 and the DP 100, because crate 1 (ratio 59/7) beats crate 2 (ratio 100/12) and blocks it. The DP is exact on every day; its limitation is time and memory proportional to n·W. Trap 48 makes the fewest-roads route expensive: on case 3-48, day 1, it uses 2 roads but costs 13.6 times the cheapest route of 6 roads. Dijkstra always gives the cheapest route, but the cheapest route can be much longer in roads. On the landslide case the destination is cut off by the flood, so no algorithm can make the trip; the coordinator detects this with BFS and skips the trip, while the alarms are still answered.
+
+## 12. Architecture
 
 ```
 master CSVs ──> src/loader ──> src/validation ──> src/modules
                (typed Case)    (Issues, require)   (A: inventory, B: routes, D: alarms, E: radio)
                                                          │
-                                       src/bench ────────┘  (times the modules on pooled / synthetic inputs)
+                                       src/bench ────────┤  (times the modules on pooled / synthetic inputs)
+                                                         │
+                                       src/campaign ─────┘  (plays the seven days: B route -> A load -> D alarms; E once)
 ```
 
 **Loader** (`src/loader/`). It has three entry points:
@@ -296,7 +355,7 @@ The loader turns every row into typed records (`Crate`, `Location`, `Road`, `Ala
 
 Issues are tagged by data part (`crates`, `network`, `incidents`, `radio`), so a bad radio log blocks only Module E. A module calls `require(case, "A")` before it runs. This raises `InvalidInputError` with a readable message instead of returning a wrong answer.
 
-## 12. Changes since the proposal
+## 13. Changes since the proposal
 
 Master dataset used: **master_release_v1** (SHA-256 of every file in `data/DATASET_VERSION.txt`).
 
@@ -312,7 +371,7 @@ Master dataset used: **master_release_v1** (SHA-256 of every file in `data/DATAS
 | 2026-11-21 | Memory is measured (one extra `tracemalloc` run) only for rows whose median run took at most 5 s. | `tracemalloc` slows our Python code down by up to about 25 times; for Bellman-Ford at V = 16,000 the memory run alone would take over 10 minutes. Times and operation counts are measured for every row as before. |
 | 2026-11-16 | If a case has several report pairs, Module E uses the first pair in file order; all pairs are kept in `case.extra["report_pairs"]`. | Group 46's cases have 3–6 pairs each and were accepted by the course staff. |
 
-## 13. Known limitations
+## 14. Known limitations
 
 - The validation layer checks what our algorithms assume. It does not re-check the Iteration 1 generation rules (signatures, variety, trap strength); the Iteration 1 validator in `validator/` does that.
 - `iter_cases` needs every table grouped in the order of `cases.csv` (true for master_release_v1). If a table were not grouped that way, it stops with an error, and `load()` should be used instead.
@@ -328,3 +387,6 @@ Master dataset used: **master_release_v1** (SHA-256 of every file in `data/DATAS
 - Memory is not measured for rows whose median run is over 5 s, nor for the plain recursion, so the memory fits of those algorithms use only the faster sizes.
 - `tracemalloc` counts Python allocations only. All our data structures are Python objects or `array`s, so this covers them, but it does not see memory used inside C libraries.
 - Times are wall-clock times on one laptop; background programs add noise, which the median and IQR of 5 runs reduce but do not remove.
+- The campaign does not play the rescue windows of Section 7.4: Module C is not one of our modules.
+- The campaign plays one truck trip per day from the HQ and loads the truck independently of the route (the statement links them only through whether the trip is made). The cargo is not carried from one day to the next.
+- Module E's plain-recursion baseline stops with DNF on master report pairs in the campaign, as it does in the experiments, so only the DP gives a distance there.

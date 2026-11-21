@@ -1,0 +1,112 @@
+===== Seven-day campaign on case 6-47 (tier X, scenario 6) =====
+Map: 1,321 locations, 1,850 roads, 3 waves; targets (1, 2, 9); HQ = location 0; truck capacity 12; 4,627 alarms in the case
+Primary:  route dijkstra, load dp, alarms binary-heap, radio kmp / dp / huffman
+Baseline: route bellman-ford, load greedy, alarms list-scan, radio naive / recursion / fixed
+
+Day 1 - Normal: no change
+  Input     destination target_0 = location 1 (S); 0 roads closed; 4,627 alarms
+  Decision  route (dijkstra): cost 59, 1 road [0 1]; relaxations 3,700, 6.3 ms
+            baseline (bellman-ford): cost 59 (same cost); relaxations 55,500, passes 15, 11.2 ms
+            simple choice (fewest roads, BFS): cost 59, 1 road [0 1] = 1.00 x the cheapest
+            load (dp): value 100, weight 12/12, 1 crate; cells 67, 0.0 ms
+            baseline (greedy): value 59, weight 7; 41 less (41.00 %), 0.0 ms
+            alarms (binary-heap): 4,627 released at ticks 0..4,626; comparisons 103,611, 41.8 ms
+            baseline (list-scan): same release order; comparisons 5,352,282, 708.5 ms
+  Checks    destination 1 reachable from the HQ (1,321/1,321 locations, 0 roads closed)
+            route starts at the HQ, ends at the destination, uses only open roads, cost recomputed on today's map
+            load weight 12 <= capacity 12, each crate once, values of the day
+            4,627 alarms: each released once, never before arrival, one per tick, most urgent first
+            result: all OK
+  Outcome   trip made: cost 59, cargo value 100 delivered; 4,627 alarms answered, mean wait 1156.7 ticks, longest 4,161, 50.0 % still waiting after the last arrival
+
+Day 2 - Storm: minutes x1.5 rounded up; tool crates (cat 3) worth x2; one priority-9 alarm at tick 0
+  Input     destination target_1 = location 2 (H); 462 roads closed; 4,628 alarms (incl. one priority-9 alarm added at tick 0)
+  Decision  trip skipped: the destination is cut off on today's map (no route, no loading)
+            alarms (binary-heap): 4,628 released at ticks 0..4,627; comparisons 103,606, 40.5 ms
+            baseline (list-scan): same release order; comparisons 5,356,909, 828.2 ms
+  Checks    destination 2 NOT reachable from the HQ (2/1,321 locations, 462 roads closed)
+            trip skipped: no route and no loading today
+            4,628 alarms: each released once, never before arrival, one per tick, most urgent first
+            result: all OK
+  Outcome   trip skipped; 4,628 alarms answered, mean wait 1157.5 ticks, longest 4,162, 50.0 % still waiting after the last arrival
+
+Day 3 - Food shortage: food crates (cat 0) worth x2
+  Input     destination target_2 = location 9 (H); 462 roads closed; 4,627 alarms
+  Decision  trip skipped: the destination is cut off on today's map (no route, no loading)
+            alarms (binary-heap): 4,627 released at ticks 0..4,626; comparisons 103,611, 45.3 ms
+            baseline (list-scan): same release order; comparisons 5,352,282, 801.8 ms
+  Checks    destination 9 NOT reachable from the HQ (1/1,321 locations, 462 roads closed)
+            trip skipped: no route and no loading today
+            4,627 alarms: each released once, never before arrival, one per tick, most urgent first
+            result: all OK
+  Outcome   trip skipped; 4,627 alarms answered, mean wait 1156.7 ticks, longest 4,161, 50.0 % still waiting after the last arrival
+
+Day 4 - Dangerous area: every penalty of 2 or more doubled
+  Input     destination target_0 = location 1 (S); 462 roads closed; 4,627 alarms
+  Decision  route (dijkstra): cost 59, 1 road [0 1]; relaxations 2,644, 6.0 ms
+            baseline (bellman-ford): cost 59 (same cost); relaxations 49,968, passes 18, 8.5 ms
+            simple choice (fewest roads, BFS): cost 59, 1 road [0 1] = 1.00 x the cheapest
+            load (dp): value 100, weight 12/12, 1 crate; cells 67, 0.1 ms
+            baseline (greedy): value 59, weight 7; 41 less (41.00 %), 0.1 ms
+            alarms (binary-heap): 4,627 released at ticks 0..4,626; comparisons 103,611, 41.1 ms
+            baseline (list-scan): same release order; comparisons 5,352,282, 686.1 ms
+  Checks    destination 1 reachable from the HQ (1,168/1,321 locations, 462 roads closed)
+            route starts at the HQ, ends at the destination, uses only open roads, cost recomputed on today's map
+            load weight 12 <= capacity 12, each crate once, values of the day
+            4,627 alarms: each released once, never before arrival, one per tick, most urgent first
+            result: all OK
+  Outcome   trip made: cost 59, cargo value 100 delivered; 4,627 alarms answered, mean wait 1156.7 ticks, longest 4,161, 50.0 % still waiting after the last arrival
+
+Day 5 - Medical emergency: medicine crates (cat 2) worth x3; one priority-10 alarm at tick 0
+  Input     destination target_1 = location 2 (H); 462 roads closed; 4,628 alarms (incl. one priority-10 alarm added at tick 0)
+  Decision  trip skipped: the destination is cut off on today's map (no route, no loading)
+            alarms (binary-heap): 4,628 released at ticks 0..4,627; comparisons 103,606, 43.5 ms
+            baseline (list-scan): same release order; comparisons 5,356,909, 771.0 ms
+  Checks    destination 2 NOT reachable from the HQ (2/1,321 locations, 462 roads closed)
+            trip skipped: no route and no loading today
+            4,628 alarms: each released once, never before arrival, one per tick, most urgent first
+            result: all OK
+  Outcome   trip skipped; 4,628 alarms answered, mean wait 1157.5 ticks, longest 4,162, 50.0 % still waiting after the last arrival
+
+Day 6 - Flood: all waves closed (and they stay closed)
+  Input     destination target_2 = location 9 (H); 1,386 roads closed; 4,627 alarms
+  Decision  trip skipped: the destination is cut off on today's map (no route, no loading)
+            alarms (binary-heap): 4,627 released at ticks 0..4,626; comparisons 103,611, 36.5 ms
+            baseline (list-scan): same release order; comparisons 5,352,282, 792.0 ms
+  Checks    destination 9 NOT reachable from the HQ (1/1,321 locations, 1386 roads closed)
+            trip skipped: no route and no loading today
+            4,627 alarms: each released once, never before arrival, one per tick, most urgent first
+            result: all OK
+  Outcome   trip skipped; 4,627 alarms answered, mean wait 1156.7 ticks, longest 4,161, 50.0 % still waiting after the last arrival
+
+Day 7 - Evacuation: all waves closed; one-way trip to target_0; no loading
+  Input     destination target_0 = location 1 (S); 1,386 roads closed; 4,627 alarms
+  Decision  trip skipped: the destination is cut off on today's map (no route, no loading)
+            alarms (binary-heap): 4,627 released at ticks 0..4,626; comparisons 103,611, 35.4 ms
+            baseline (list-scan): same release order; comparisons 5,352,282, 774.7 ms
+  Checks    destination 1 NOT reachable from the HQ (1/1,321 locations, 1386 roads closed)
+            trip skipped: no route and no loading today
+            4,627 alarms: each released once, never before arrival, one per tick, most urgent first
+            result: all OK
+  Outcome   trip skipped; 4,627 alarms answered, mean wait 1156.7 ticks, longest 4,161, 50.0 % still waiting after the last arrival
+
+Module E (radio, the same every day)
+  phrases (kmp): len 2: 57623, len 4: 57621, len 8: 57617, len 12: 57613, len 20: 57605, len 40: 0; published counts match; comparisons 345,744, 87.6 ms
+  baseline (naive): comparisons 2,707,707 (7.83 x), 351.5 ms
+  reports (dp): distance 1 <= edit_bound 2; cells 198,916, 45.2 ms
+  baseline (recursion): did not finish (DNF: more than 2,000,000 calls)
+  log of 57,624 symbols (huffman): 57,624 bits vs 345,744 bits (fixed); saves 83.3 %
+  checks: counts, edit script, prefix-free code and decode = log: all OK
+
+Measures            primary        baseline
+  trips made                    2               2
+  route cost (sum)            118             118
+  cargo value (sum)           200             118
+  alarms answered          32,391          32,391
+  route relaxations         6,344         105,468
+  load ops                    134              86
+  alarm comparisons       725,267      37,475,228
+  time of the days       325.1 ms       5408.2 ms
+  days skipped: [2, 3, 5, 6, 7]; mean wait over the days 1157.0 ticks, longest 4,162
+  greedy loads lose 82 of 200 value (41.00 %); Bellman-Ford makes 16.6 x the relaxations of Dijkstra; the list scan makes 51.7 x the comparisons of the heap
+Constraints: all checks passed on every day (primary and baseline)

@@ -11,6 +11,8 @@
   python -m src.main route --check [--tier S] [--data data/master]           Module B certificates, BF agreement
   python -m src.main alarms --case 1-43 [--day 1..7] [--show 10] [--data data/master]  Module D on one case
   python -m src.main alarms --check [--tier S] [--data data/master]          Module D: heap = list scan = buckets, valid order
+  python -m src.main campaign --case 3-48 [--data data/master]              seven-day campaign on one case, primary vs baseline
+  python -m src.main campaign --runs [--cases ID ...] [--out results/campaign]  campaign on five cases, files + summary.md
   python -m src.main bench --list                                            the experiment plan (nothing is run)
   python -m src.main bench --env [--out results/environment.txt]            record hardware and software
   python -m src.main bench --fit results/results.csv [--metric time_s]       growth fits of a results file
@@ -40,6 +42,8 @@ from .modules.routes import (case_network, dijkstra, bellman_ford, bfs, extract_
                              check_distances, day_closures, day_target, CAMPAIGN_DAY_TARGET)
 from .modules.alarms import (dispatch_alarms, day_alarms, check_dispatch, summary, ALGORITHMS as D_ALGORITHMS,
                              CAMPAIGN_DAY_ALARM)
+from .campaign import (CAMPAIGN_SHEETS, run_campaign, render_campaign, all_problems, resolve_cases,
+                       play_cases, write_runs, count_problems, LANDSLIDE)
 from .bench import describe_plan, environment_text, read_rows, fit_table
 from .bench.plan import POOL_START, NEARMISS_CASE
 
@@ -523,6 +527,36 @@ def _alarms_check(args):
     return 0 if not bad else 3
 
 
+def cmd_campaign(args):
+    if args.runs:
+        return _campaign_runs(args)
+    if not args.case:
+        raise InvalidInputError("give --case CASE_ID or --runs")
+    c = load(args.data, case_ids=[args.case], sheets=CAMPAIGN_SHEETS).cases[args.case]
+    validate_case(c)
+    primary, baseline = run_campaign(c, "primary"), run_campaign(c, "baseline")
+    print(render_campaign(primary, baseline))
+    return 0 if not all_problems(primary, baseline) else 3
+
+
+def _campaign_runs(args):
+    t0 = time.perf_counter()
+    ids, labels = resolve_cases(args.data, args.cases)
+    print(f"Campaign runs on {len(ids)} cases: {', '.join(ids)}")
+    runs = play_cases(args.data, ids)
+    for p, b in runs:
+        m, mb = p.measures(), b.measures()
+        bad = len(all_problems(p, b))
+        print(f"  {p.case_id} (tier {p.tier}, scenario {p.scenario}): {m['trips']}/7 trips"
+              f"{' (skipped days ' + ', '.join(map(str, m['skipped'])) + ')' if m['skipped'] else ''}, "
+              f"route cost {m['route_cost']:,}, cargo DP {m['cargo_value']:,} vs greedy {mb['cargo_value']:,}, "
+              f"{m['alarms_answered']:,} alarms; checks: {'OK' if not bad else f'{bad} PROBLEMS'}")
+    paths = write_runs(runs, labels, args.out)
+    print(f"Wrote {len(paths)} files to {args.out} ({', '.join(os.path.basename(x) for x in paths)})")
+    print(f"Total: {count_problems(runs)} problems; {time.perf_counter() - t0:.1f} s")
+    return 0 if not count_problems(runs) else 3
+
+
 def cmd_bench(args):
     if args.list:
         print(describe_plan())
@@ -644,6 +678,17 @@ def build_parser():
                    help="every case: valid order, heap = buckets, heap = list scan (n <= 1000)")
     q.add_argument("--tier", choices=TIERS, help="with --check: only this tier")
     q.set_defaults(func=cmd_alarms)
+
+    g = sub.add_parser("campaign", help="seven-day campaign: modules A, B, D, E on the calendar, primary vs baseline")
+    g.add_argument("--data", default=DEFAULT_DATA)
+    g.add_argument("--case", help="case_id, e.g. 3-48: print the seven days of this case")
+    g.add_argument("--runs", action="store_true",
+                   help="play the campaign cases and write <case>.txt + summary.md to --out")
+    g.add_argument("--cases", nargs="+", metavar="ID",
+                   help=f"with --runs: these case_ids ({LANDSLIDE!r} = first tier-S landslide case with a "
+                        "trip cut off); default: 1-23 1-43 3-48 6-47 landslide")
+    g.add_argument("--out", default=os.path.join("results", "campaign"), help="with --runs: output folder")
+    g.set_defaults(func=cmd_campaign)
 
     h = sub.add_parser("bench", help="benchmark harness: plan, environment record, experiment runs, plots, fits")
     h.add_argument("--list", action="store_true", help="print the experiment plan (runs nothing)")
