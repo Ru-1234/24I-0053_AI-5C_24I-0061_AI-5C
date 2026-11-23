@@ -7,7 +7,7 @@ Repository: https://github.com/Ru-1234/24I-0053_AI-5C_24I-0061_AI-5C
 
 | Path | Contents |
 |---|---|
-| `generator/`, `validator/`, `cases.xlsx`, `approach.md`, `validation_report.txt`, PDFs | Iteration 1 deliverables (data generator, validator, 50-case dataset, proposal) |
+| `generator/`, `validator/`, `cases.xlsx`, `approach.md`, `validation_report.txt`, approach-note PDF | Iteration 1 deliverables (data generator, validator, 50-case dataset, approach note) |
 | `src/loader/` | Reads the master dataset into typed case objects |
 | `src/validation/` | Checks the data contract the algorithms rely on |
 | `src/modules/inventory.py` | Module A (relief inventory): knapsack DP and the greedy-by-ratio baseline |
@@ -22,7 +22,9 @@ Repository: https://github.com/Ru-1234/24I-0053_AI-5C_24I-0061_AI-5C
 | `tests/fault_injection/` | Fault-injection tests: four deliberate bugs (Module A loop bound, Module D tie rule reversed, Module B penalty on the source, Module E KMP failure function) and the checks that catch them |
 | `data/` | Master dataset version record and checksums (the CSV files themselves are not committed) |
 | `results/` | `environment.txt` (machine and method), `results.csv` (every experiment run), `plots/` (one figure per experiment), `tables.md` (comparison and growth-fit tables), `campaign/` (the campaign runs: one file per case and `summary.md`) |
-| `report/drafts/` | Draft sections of the final report |
+| `report.pdf` | The final project report (title page and abstract, data, design, testing, experiments, campaign, screenshots, recommendation, limitations, work division, references) |
+| `report/` | `report.docx` (editable source of `report.pdf`), `make_figures.py` and `figures/` (the figures of the report, drawn from `results/results.csv`), `drafts/` (the section drafts the report was assembled from) |
+| `proposal/proposal.pdf` | The two-page algorithm-selection report of Iteration 1, as submitted (candidates for all nine modules A–I; the group built A, B, D and E, see Section 13) |
 | `prediction_log.md` | Prediction log for the experiments (entries P1–P10, written before any run) |
 
 ## 2. Setup
@@ -78,6 +80,7 @@ python -m src.main bench --fit results/results.csv [--metric time_s|ops|mem_byte
 python -m src.main bench --run all          # run every experiment of the plan, append to results/results.csv
 python -m src.main bench --run D1 E3 --replace   # run some experiments again (their old rows are removed first)
 python -m src.main bench --report results/results.csv   # results/plots/*.png and results/tables.md
+python report/make_figures.py                           # report/figures/*.png (the figures of report.pdf)
 ```
 
 - `check` streams the dataset one case at a time and writes the full issue list to `results/validation_log.txt`.
@@ -362,20 +365,21 @@ Issues are tagged by data part (`crates`, `network`, `incidents`, `radio`), so a
 | Module | Choice in the proposal | Retained or changed | Why |
 |---|---|---|---|
 | A | Primary: DP table over crates and capacity | Retained | Exact; DP = `cargo_opt` on all 1,429 tier-S cases; fast enough at master capacities (experiments A1-n, A2-W). |
-| A | Baseline: greedy by value per kg, sorted by merge sort | Retained | Merge sort keeps O(n log n) on trap 46's pre-sorted crates; greedy is the fast baseline of A1/A2. |
-| A | Brute force on tier S to check the claims | Changed | Exhaustive search is the reference of the unit tests (400 random inputs, n ≤ 20); the tier-S claims are checked against the DP, which matched all of them. |
+| A | Baseline: greedy by value per kg | Retained | Sorted by our own merge sort, which keeps O(n log n) on trap 46's pre-sorted crates; greedy is the fast baseline of A1/A2. |
+| A | Baseline: try all subsets on tier S | Changed | Exhaustive search is the reference of the unit tests (400 random inputs, n ≤ 12) instead of a timed baseline; the tier-S claims are checked against the DP, which matched all of them. |
 | B | Primary: Dijkstra with a binary heap | Retained, heap changed | Our own heap instead of `heapq` (Section 7.1; row of 2026-11-19 below). |
 | B | BFS for reachability and the fewest-roads route | Retained, route changed | The fewest-roads route is the statement's BFS route (row of 2026-11-19 below). |
-| B | Baseline: Bellman-Ford, also a check of Dijkstra | Retained | BF = Dijkstra on all 5,780 tier-S/M maps; baseline of B1/B2. |
+| B | Baseline: Bellman-Ford | Retained | BF = Dijkstra on all 5,780 tier-S/M maps; baseline of B1/B2. |
+| B | Baseline: BFS-only routing | Retained | The fewest-roads route is printed beside the cheapest one by `route` and by every campaign day; on trap 48 (3-48) it costs 13.56 times the cheapest. |
 | D | Primary: binary heap | Retained | 42.8× faster than the list scan at n = 16,000 (D1). |
 | D | Baseline: unsorted list scan | Retained | Quadratic with a backlog, as the proposal expected (D1). |
-| D | Bucket queue as an extra | Retained | Same order as the heap on all 3,622 cases; not part of D1 (row of 2026-11-20 below). |
-| D | Ties: earlier tick, then smaller alarm_id | Retained | It is also the order of Section 4.4 of the statement. |
+| D | Bucket queue for comparison | Retained | Same order as the heap on all 3,622 cases; not part of D1 (row of 2026-11-20 below). |
+| D | Ties broken by the key (tick, id) | Retained | It is also the order of Section 4.4 of the statement. |
 | E | KMP; baseline naive search | Retained | 7.7× faster on the trap-49 log (E1-nearmiss), never slower on ordinary logs (E1-typical). |
-| E | Edit-distance DP with backtracking; baseline plain recursion on tiny reports | Retained, sizes changed | Recursion run on m = 6 … 12 (row of 2026-11-20 below). |
+| E | Edit-distance DP with traceback; baseline plain recursion (tier S) | Retained, sizes changed | Recursion run on m = 6 … 12 symbols of the report pair of case 1-49 (row of 2026-11-20 below). |
 | E | Huffman code built with a heap | Changed | Built with the two-queue method: the leaves are sorted once by our own insertion sort and merged nodes come out in ascending weight, so no heap is needed and no library heap is used (Section 7.1). Same optimal code length (tested against a heapq Huffman reference). |
 | E | Baseline: fixed 6-bit code | Retained | Huffman saves 17.7–22.4 % of its bits (E3). |
-| Campaign | Modules A, B, D and E in Iteration 2 | Retained | All four work together in the campaign (Section 11). |
+| C, F, G, H, I | Proposed for Iteration 2 (C rescue scheduling, F network planning, G chains and cuts, H hard planning questions, I nearest sites and checksums) | Changed: not implemented | The group has two members instead of three, so it built the four modules it could finish with full tests, master checks and experiments (A, B, D, E). The campaign plays A, B, D and E (Section 11); rescue windows are not played (Section 15). |
 
 **Changes in detail**
 
