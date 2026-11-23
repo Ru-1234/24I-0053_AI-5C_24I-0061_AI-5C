@@ -40,6 +40,12 @@ class FaultInjectionTest(unittest.TestCase):
         wrong = self._check("B-penalty-on-source")
         self.assertIn(0, wrong)                         # the fixture map already shows it
 
+    def test_E_failure_function_is_caught_by_str_find(self):
+        wrong = self._check("E-failure-function")
+        self.assertIn(0, [t for t, _, _ in wrong])      # "AAB" in "AAAB": the match inside a partial match
+        self.assertIn(1, [t for t, _, _ in wrong])      # "ABA" in "ABABABA": overlapping matches
+        self.assertNotIn(2, [t for t, _, _ in wrong])   # "AB" has no border, so the bug cannot show there
+
     def test_mutant_is_a_separate_module(self):
         fault = FAULTS[0]
         self.assertIsNot(load_mutant(fault), load_original(fault))

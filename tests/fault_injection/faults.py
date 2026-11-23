@@ -50,6 +50,13 @@ FAULTS = (
           "Module B: Dijkstra charges the penalty of the location LEFT instead of the location "
           "entered, so the source's penalty is paid and the target's is not",
           ("tests.unit.test_routes",)),
+    Fault("E-failure-function", "src.modules.radio",
+          "fail[q] = k",
+          "fail[q] = 0",
+          "Module E: the KMP failure function forgets every border (all entries 0), so after a "
+          "mismatch or a full match the scan restarts from the beginning of the phrase and misses "
+          "matches that start inside a partial match (overlaps included)",
+          ("tests.unit.test_radio",)),
 )
 
 BY_NAME = {f.name: f for f in FAULTS}
@@ -154,5 +161,22 @@ def detect_routes(routes, trials=200):
     return wrong
 
 
+def detect_kmp(radio, trials=300):
+    """Module E's KMP search against str.find (all overlapping matches) on hand cases and random
+    texts over small alphabets (seed 10), where borders matter most."""
+    from tests.reference.radio_reference import all_occurrences
+    rng, wrong = random.Random(10), []
+    pairs = [("AAAB", "AAB"), ("ABABABA", "ABA"), ("ABAB_ABA-9", "AB")]          # hand cases
+    for _ in range(trials):
+        alphabet = rng.choice(("AB", "AB_", "ABC"))
+        text = "".join(rng.choice(alphabet) for _ in range(rng.randint(1, 60)))
+        pattern = "".join(rng.choice(alphabet) for _ in range(rng.randint(1, 6)))
+        pairs.append((text, pattern))
+    for t, (text, pattern) in enumerate(pairs):
+        if list(radio.kmp_search(text, pattern).positions) != all_occurrences(text, pattern):
+            wrong.append((t, text, pattern))
+    return wrong
+
+
 DETECTORS = {"A-loop-bound": detect_knapsack, "D-tie-rule-reversed": detect_queue,
-             "B-penalty-on-source": detect_routes}
+             "B-penalty-on-source": detect_routes, "E-failure-function": detect_kmp}
