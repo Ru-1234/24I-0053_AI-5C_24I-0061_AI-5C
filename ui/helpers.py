@@ -282,27 +282,27 @@ def pct(part, whole):
 
 # ---------------------------------------------------------------- the map (layered SVG, no dependencies)
 
-# The palette: one base and two secondaries.
-#   base  = deep sea navy      (the night the story happens in)
-#   MINT  = the lifeline       (routes that get through, shelters, safe roads, "ok")
-#   CORAL = the danger         (closed roads, hospitals, alarms, the truck's urgency)
-# White is only text and the paper map.
-COLORS = {"base": "#06182b", "surface": "#0d2a45", "line": "#1d4466", "mint": "#2de2c0", "coral": "#ff5d4a",
-          "ink": "#eaf4ff", "mute": "#8fb0c9", "steel": "#5d7a93"}
+# The palette (taken from the analyst-dashboard theme): one base and two secondaries.
+#   base = deep wine         (the midnight the story happens in)
+#   GOLD = the lifeline      (routes that get through, shelters, buttons, headings)
+#   ROSE = the danger        (closed roads, hospitals, alarms, the truck)
+# Cream is only text and the paper map.
+COLORS = {"base": "#2a0610", "surface": "#3b0d1c", "line": "#6b1f35", "gold": "#ffc933", "rose": "#ff6b7a",
+          "ink": "#f8e6d4", "mute": "#d9a98f", "steel": "#a8707f"}
 
-THEMES = {  # the map comes in two looks: deep sea (night) and white (paper); mint is the route in both
-    "night": {"bg": "#06182b", "frame": "#1d4466", "text": "#eaf4ff", "legend": "#9bb8cf", "hollow": "#06182b",
-              "hollow_edge": "#5d7a93", "ring": "#ffffff", "truck": "#ff5d4a",
-              "nodes": {"D": "#ffffff", "S": "#8af5e0", "H": "#ff5d4a", "J": "#5d7a93"},
-              "edges": {"open": ("#1d4466", 1.2, ""), "closed": ("#ff5d4a", 1.8, "5 4"),
-                        "fewest": ("#eaf4ff", 2.6, "2 3"), "ahead": ("#157a6b", 3.0, "7 5"),
-                        "cheapest": ("#2de2c0", 4.2, "")}},
-    "paper": {"bg": "#ffffff", "frame": "#d6e2ec", "text": "#06182b", "legend": "#3d5a73", "hollow": "#ffffff",
-              "hollow_edge": "#8aa3b8", "ring": "#06182b", "truck": "#e8432f",
-              "nodes": {"D": "#06182b", "S": "#12b89a", "H": "#e8432f", "J": "#9db2c4"},
-              "edges": {"open": ("#d6e2ec", 1.2, ""), "closed": ("#e8432f", 1.8, "5 4"),
-                        "fewest": ("#06182b", 2.4, "2 3"), "ahead": ("#a7ebdd", 3.0, "7 5"),
-                        "cheapest": ("#0fc4a3", 4.2, "")}},
+THEMES = {  # the map comes in two looks: wine (night) and cream-white (paper); gold is the route in both
+    "night": {"bg": "#220510", "frame": "#6b1f35", "text": "#f8e6d4", "legend": "#d9a98f", "hollow": "#220510",
+              "hollow_edge": "#a8707f", "ring": "#f8e6d4", "truck": "#ff6b7a",
+              "nodes": {"D": "#f8e6d4", "S": "#ffd966", "H": "#ff6b7a", "J": "#a8707f"},
+              "edges": {"open": ("#5a1a2e", 1.2, ""), "closed": ("#ff6b7a", 1.8, "5 4"),
+                        "fewest": ("#f8e6d4", 2.6, "2 3"), "ahead": ("#8a6a1a", 3.0, "7 5"),
+                        "cheapest": ("#ffc933", 4.2, "")}},
+    "paper": {"bg": "#fffaf3", "frame": "#ead9c8", "text": "#4a0a1e", "legend": "#7a4a50", "hollow": "#fffaf3",
+              "hollow_edge": "#b08a90", "ring": "#4a0a1e", "truck": "#d6314a",
+              "nodes": {"D": "#4a0a1e", "S": "#e0a800", "H": "#d6314a", "J": "#c9a9b2"},
+              "edges": {"open": ("#ead9dd", 1.2, ""), "closed": ("#d6314a", 1.8, "5 4"),
+                        "fewest": ("#4a0a1e", 2.4, "2 3"), "ahead": ("#ffe39a", 3.0, "7 5"),
+                        "cheapest": ("#f2b200", 4.2, "")}},
 }
 NODE_COLOURS = THEMES["night"]["nodes"]
 EDGE_STYLE = THEMES["night"]["edges"]
@@ -527,40 +527,94 @@ def case_story(case):
     return out
 
 
-def day_story(p, b, x, case):
-    """One chapter of the week as sentences: what changed, where the truck went, what it carried."""
+def day_beats(p, b, x, case):
+    """One chapter as beats [(label, text)]: the dawn briefing, the road, the cargo, the radio, the rivals and
+    the verdict. Every number comes from the engine's results."""
     where = LOC_TYPES.get(p.target_type, "location").lower()
     change = "nothing changes" if p.changes.lower().startswith("no change") else p.changes
-    out = [f"Day {p.day}: {p.event.lower()} ({change})."]
+    out = [("Dawn briefing", f"{p.event}: {change}.")]
     if p.blocked:
-        out.append(f"{p.blocked:,} road{'s' if p.blocked != 1 else ''} are closed, and only {p.reachable:,} of "
-                   f"{p.V:,} locations can still be reached from HQ.")
+        out[0] = ("Dawn briefing", f"{p.event}: {change}. {p.blocked:,} road{'s' if p.blocked != 1 else ''} are now "
+                                   f"closed, and only {p.reachable:,} of {p.V:,} locations can still be reached from HQ.")
     if p.trip and p.route is not None:
-        out.append(f"The truck sets out for the {where} at location {p.target}.")
+        road = f"The truck sets out for the {where} at location {p.target}."
         if p.route.roads:
-            line = f"The cheapest way costs {p.route.cost:,} over {len(p.route.roads)} roads"
-            ratio = getattr(x, "fewest_ratio", None)
-            if ratio and ratio >= 1.5 and p.fewest is not None:
-                line += f"; the route with the fewest roads would have cost {p.fewest.cost:,}, {ratio:.1f} times more."
-            else:
-                line += "."
-            out.append(line)
+            road += f" Cheapest way: {p.route.cost:,} over {len(p.route.roads)} roads."
+        out.append(("The road", road))
         if p.load is not None:
-            line = f"It carries {len(p.load.crate_ids):,} crates worth {p.load.value:,}"
-            gap = getattr(x, "value_gap", 0)
-            line += f", {gap:,} more than a greedy packer would have loaded." if gap and gap > 0 else "."
-            out.append(line)
+            line = f"{len(p.load.crate_ids):,} crates worth {p.load.value:,} ride along, {p.load.weight:,} of {p.capacity:,} kg."
+            out.append(("The cargo", line))
         elif p.day == 7:
-            out.append("Evacuation day: nothing is loaded, and everyone leaves on one trip.")
+            out.append(("The cargo", "Evacuation day: nothing is loaded, and everyone leaves on one trip."))
     else:
-        out.append(f"The {where} at location {p.target} is cut off. A breadth-first search sees it in time, so the "
-                   f"truck stays home instead of driving into a dead end.")
+        out.append(("The road", f"The {where} at location {p.target} is cut off. A breadth-first search sees it in "
+                                f"time, so the truck stays home instead of driving into a dead end."))
     s = p.alarm_stats or {}
     if s:
-        line = f"Back at HQ, {s['alarms']:,} alarms come in; the longest wait is {s['max_wait']:,} ticks."
+        line = f"{s['alarms']:,} alarms reach HQ; the longest wait is {s['max_wait']:,} ticks."
         if p.extra_alarm:
             line += f" A priority-{p.extra_alarm} alarm jumps the queue."
-        out.append(line)
+        out.append(("The radio", line))
+    rivals = []
+    ratio = getattr(x, "fewest_ratio", None)
+    if p.trip and ratio and ratio >= 1.5 and p.fewest is not None:
+        rivals.append(f"the route with the fewest roads would have cost {p.fewest.cost:,}, {ratio:.1f} times more")
+    gap = getattr(x, "value_gap", 0)
+    if p.trip and gap and gap > 0:
+        rivals.append(f"a greedy packer would have left {gap:,} of value on the dock")
+    out.append(("The rivals", ("Today " + " and ".join(rivals) + ".") if rivals else
+                "Today the simple choices happen to agree with the exact ones."))
+    if p.trip and p.route is not None:
+        verdict = "Delivered" + (f" {p.load.value:,} of cargo" if p.load is not None else "") + \
+                  f" at a route cost of {p.route.cost:,}."
+    else:
+        verdict = "No delivery today, but nobody was sent into a dead end."
+    out.append(("Verdict", verdict))
+    return out
+
+
+def day_story(p, b, x, case):
+    """The chapter as plain sentences (no labels)."""
+    return [text for _, text in day_beats(p, b, x, case)]
+
+
+def damage(p, case):
+    """How hurt the network is today, as two shares (0..1): roads closed and locations cut off from HQ."""
+    return (p.blocked / max(len(case.roads), 1), max(0.0, (p.V - p.reachable) / max(p.V, 1)))
+
+
+CAST = [("The road", "Dijkstra", "Bellman-Ford", "finds the cheapest way, not the shortest-looking one"),
+        ("The cargo", "Knapsack DP", "Greedy", "packs the most value the truck can legally carry"),
+        ("The radio", "Binary heap", "List scan", "always answers the most urgent alarm first"),
+        ("The logs", "KMP · edit DP · Huffman", "naive · recursion · fixed bits", "reads, compares and compresses the radio")]
+
+
+def cast_html():
+    """The heroes and their rivals, as four duel cards."""
+    cards = "".join(f'<div class="ll-duel" style="animation-delay:{i * 0.12:.2f}s"><div class="ll-duel-tag">{escape(t)}</div>'
+                    f'<div class="hero">{escape(h)}</div><div class="vs">versus</div><div class="rival">{escape(r)}</div>'
+                    f'<div class="job">{escape(j)}</div></div>' for i, (t, h, r, j) in enumerate(CAST))
+    return f'<div class="ll-cast">{cards}</div>'
+
+
+def epilogue_lines(primary, baseline, diffs):
+    """The moral of the week, from the primary run against the baseline."""
+    mp, mb = primary.measures(), baseline.measures()
+    out = [f"Seven days later: {mp['trips']} trips made, {mp['cargo_value']:,} of cargo value delivered, "
+           f"{mp['alarms_answered']:,} alarms answered."]
+    more = mp["cargo_value"] - mb["cargo_value"]
+    if more > 0:
+        out.append(f"Loading with dynamic programming put {more:,} more value on the trucks than greedy would have.")
+    dear = [x for x in diffs if x.trip and x.cost and x.fewest_cost and x.fewest_cost > x.cost]
+    if dear:
+        worst = max(dear, key=lambda x: x.fewest_cost / x.cost)
+        out.append(f"The shortest-looking route would have cost up to {worst.fewest_cost / worst.cost:.1f} times more "
+                   f"(day {worst.day}).")
+    skipped = len(diffs) - mp["trips"]
+    if skipped > 0:
+        out.append(f"{skipped} trip{'s were' if skipped != 1 else ' was'} skipped because the destination was cut "
+                   f"off; the engine saw it coming.")
+    out.append("Every route used open roads, every load fit the truck, every alarm was answered most-urgent-first.")
     return out
 
 
@@ -575,15 +629,30 @@ def story_card_html(sentences, step=0.6, title="The story so far"):
             f'<p>{sentences_html(sentences, step)}</p></div>')
 
 
-def chapter_html(p, sentences, step=0.6):
+def meter_html(label, share):
+    pct_ = max(0.0, min(1.0, share)) * 100
+    return (f'<div class="ll-meter"><span>{escape(label)} <b>{pct_:.0f}%</b></span>'
+            f'<div class="ll-track"><i style="width:{pct_:.1f}%"></i></div></div>')
+
+
+def chapter_html(p, beats, step=0.6, dmg=None):
+    """A chapter card. `beats` is a list of (label, text) from day_beats, or plain sentences."""
     state = "ok" if p.trip else "cut"
+    rows = []
+    for i, beat in enumerate(beats):
+        label, text = beat if isinstance(beat, tuple) else ("", beat)
+        tag = f'<span class="ll-tag">{escape(label)}</span>' if label else ""
+        rows.append(f'<div class="ll-beat" style="animation-delay:{0.25 + i * step:.2f}s">{tag}{escape(text)}</div>')
+    meters = ""
+    if dmg is not None:
+        meters = ('<div class="ll-meters">' + meter_html("Roads closed", dmg[0]) +
+                  meter_html("Locations cut off", dmg[1]) + "</div>")
     return (f'<div class="ll-chapter {state}"><div class="ll-num">DAY {p.day}</div>'
-            f'<h4>{escape(p.event)}{"" if p.trip else " · trip skipped"}</h4>'
-            f'<p>{sentences_html(sentences, step, 0.25)}</p></div>')
+            f'<h4>{escape(p.event)}{"" if p.trip else " · trip skipped"}</h4>{meters}{"".join(rows)}</div>')
 
 
 def timeline_html(days, active=None):
-    """Seven chapters in a row: mint = the trip was made, coral = skipped; the line draws itself."""
+    """Seven chapters in a row: gold = the trip was made, rose = skipped; the line fills up to the active day."""
     parts = []
     for i, d in enumerate(days):
         cls = "ok" if d.trip else "cut"
@@ -591,7 +660,10 @@ def timeline_html(days, active=None):
             cls += " now"
         parts.append(f'<div class="ll-ch {cls}" style="animation-delay:{i * 0.12:.2f}s"><span class="dot">{d.day}</span>'
                      f'<span class="lab">{escape(d.event)}</span></div>')
-    return f'<div class="ll-timeline">{"".join(parts)}</div>'
+    frac = 0.0
+    if active is not None and len(days) > 1:
+        frac = (next((i for i, d in enumerate(days) if d.day == active), 0)) / (len(days) - 1)
+    return f'<div class="ll-timeline" style="--p:{frac:.3f}">{"".join(parts)}</div>'
 
 
 # ---------------------------------------------------------------- alarms over time (the scrubber)
@@ -647,13 +719,13 @@ def experiment_spec(metric, y_title, log_y=True):
             "y": {"field": metric, "type": "quantitative",
                   "scale": {"type": "log" if log_y else "linear"}, "title": y_title},
             "color": {"field": "algorithm", "type": "nominal", "title": "algorithm",
-                      "scale": {"range": ["#2de2c0", "#ff5d4a", "#eaf4ff", "#5d7a93", "#9bb8cf"]}},
+                      "scale": {"range": ["#ffc933", "#ff6b7a", "#f8e6d4", "#a8707f", "#d9a98f"]}},
             "tooltip": [{"field": "algorithm"}, {"field": "size"}, {"field": metric},
                         {"field": "status"}],
         },
         "height": 340,
         "config": {"background": None, "view": {"stroke": None},
-                   "axis": {"gridColor": "#1d4466", "labelColor": "#9bb8cf", "titleColor": "#eaf4ff",
-                            "domainColor": "#5d7a93"},
-                   "legend": {"labelColor": "#eaf4ff", "titleColor": "#eaf4ff"}},
+                   "axis": {"gridColor": "#5a1a2e", "labelColor": "#d9a98f", "titleColor": "#f8e6d4",
+                            "domainColor": "#a8707f"},
+                   "legend": {"labelColor": "#f8e6d4", "titleColor": "#f8e6d4"}},
     }

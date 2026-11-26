@@ -50,81 +50,104 @@ def setup_page():
     st.set_page_config(page_title="LIFELINE · Relief-command engine", page_icon="🛟", layout="wide")
     st.markdown("""
 <style>
-:root {--base:#06182b; --surf:#0d2a45; --line:#1d4466; --mint:#2de2c0; --coral:#ff5d4a; --ink:#eaf4ff; --mute:#8fb0c9;}
-.stApp {background: radial-gradient(900px 420px at 8% -8%, #0f3a5c 0%, transparent 62%),
-                    radial-gradient(700px 360px at 100% 0%, rgba(45,226,192,.10) 0%, transparent 60%), var(--base);}
+:root {--base:#2a0610; --surf:#3b0d1c; --line:#6b1f35; --gold:#ffc933; --rose:#ff6b7a; --ink:#f8e6d4; --mute:#d9a98f;}
+.stApp {background: radial-gradient(900px 420px at 6% -8%, #5a0f26 0%, transparent 62%),
+                    radial-gradient(700px 360px at 100% 0%, rgba(255,201,51,.08) 0%, transparent 60%), var(--base);}
 .block-container {padding-top: 1.4rem; max-width: 1280px;}
+[data-testid="stSidebar"] {background: var(--surf); border-right: 1px solid var(--line);}
 @keyframes rise {from {opacity: 0; transform: translateY(14px);} to {opacity: 1; transform: none;}}
 @keyframes fadein {from {opacity: 0;} to {opacity: 1;}}
 @keyframes beat {from {stroke-dashoffset: 100;} to {stroke-dashoffset: 0;}}
-@keyframes glow {0%,100% {box-shadow: 0 0 0 0 rgba(45,226,192,.55);} 60% {box-shadow: 0 0 0 12px rgba(45,226,192,0);}}
+@keyframes glow {0%,100% {box-shadow: 0 0 0 0 rgba(255,201,51,.55);} 60% {box-shadow: 0 0 0 12px rgba(255,201,51,0);}}
 @keyframes blink {0%,100% {opacity: 1;} 50% {opacity: .25;}}
 @keyframes draw {from {transform: scaleX(0);} to {transform: scaleX(1);}}
-@keyframes sheen {from {background-position: 0 0;} to {background-position: 200% 0;}}
+@keyframes grow {from {width: 0;}}
+@keyframes slide {from {opacity: 0; transform: translateX(-12px);} to {opacity: 1; transform: none;}}
 
-[data-testid="stMetric"] {background: var(--surf); border: 1px solid var(--line); border-top: 4px solid var(--mint);
-  border-radius: 8px; padding: .7rem .9rem; animation: rise .55s both; transition: transform .18s, box-shadow .18s;}
-[data-testid="stMetric"]:hover {transform: translateY(-4px); box-shadow: 0 8px 22px rgba(45,226,192,.22);}
+[data-testid="stMetric"] {background: var(--surf); border: 1px solid var(--line); border-top: 4px solid var(--gold);
+  border-radius: 10px; padding: .7rem .9rem; animation: rise .55s both; transition: transform .18s, box-shadow .18s;}
+[data-testid="stMetric"]:hover {transform: translateY(-4px); box-shadow: 0 8px 22px rgba(255,201,51,.2);}
 [data-testid="stColumn"]:nth-child(2) [data-testid="stMetric"], [data-testid="column"]:nth-child(2) [data-testid="stMetric"] {animation-delay: .07s;}
 [data-testid="stColumn"]:nth-child(3) [data-testid="stMetric"], [data-testid="column"]:nth-child(3) [data-testid="stMetric"] {animation-delay: .14s;}
 [data-testid="stColumn"]:nth-child(4) [data-testid="stMetric"], [data-testid="column"]:nth-child(4) [data-testid="stMetric"] {animation-delay: .21s;}
 [data-testid="stColumn"]:nth-child(5) [data-testid="stMetric"], [data-testid="column"]:nth-child(5) [data-testid="stMetric"] {animation-delay: .28s;}
 [data-testid="stMetricLabel"] p {font-size: .74rem; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: var(--mute);}
-[data-testid="stMetricValue"] {font-weight: 900; color: #fff;}
-h3, h4 {letter-spacing: -.01em;}
-h3 {border-left: 6px solid var(--coral); padding-left: .6rem;}
-button[kind="primary"], [data-testid="stBaseButton-primary"] {background: var(--mint); color: var(--base); font-weight: 800;
-  border: 0; animation: glow 2.4s infinite;}
-button[kind="primary"]:hover, [data-testid="stBaseButton-primary"]:hover {background: #6af0d8; color: var(--base);}
+[data-testid="stMetricValue"] {font-weight: 900; color: var(--ink);}
+h3, h4 {letter-spacing: -.01em; color: var(--gold);}
+h3 {border-left: 6px solid var(--rose); padding-left: .6rem;}
+button[kind="primary"], [data-testid="stBaseButton-primary"] {background: var(--gold); color: #3a0a14; font-weight: 800;
+  border: 0; border-radius: 10px; animation: glow 2.4s infinite;}
+button[kind="primary"]:hover, [data-testid="stBaseButton-primary"]:hover {background: #ffd966; color: #3a0a14;}
+button[kind="secondary"], [data-testid="stBaseButton-secondary"] {background: transparent; color: var(--gold);
+  border: 2px solid var(--gold); border-radius: 10px; font-weight: 800;}
+button[kind="secondary"]:hover, [data-testid="stBaseButton-secondary"]:hover {background: rgba(255,201,51,.12); color: #ffd966;}
 [data-testid="stExpander"], [data-testid="stVerticalBlockBorderWrapper"] {animation: fadein .6s both;}
 
-.ll-hero {position: relative; overflow: hidden; background: linear-gradient(120deg, #06182b 0%, #0d2a45 55%, #0a3a4a 100%);
-  border: 1px solid var(--line); border-bottom: 4px solid var(--coral); border-radius: 10px;
-  padding: 1.25rem 1.5rem 1.15rem; margin-bottom: 1rem; animation: rise .6s both;}
-.ll-hero h1 {margin: 0; font-size: 2rem; font-weight: 900; color: #fff; padding: 0; letter-spacing: -.02em; position: relative;}
-.ll-hero h1 span {color: var(--mint);}
-.ll-hero p {margin: .35rem 0 0 0; color: var(--mute); font-size: .95rem; position: relative; max-width: 70%;}
+.ll-hero {position: relative; overflow: hidden; background: linear-gradient(110deg, #5a0a22 0%, #7b0f2e 55%, #4a0a1e 100%);
+  border-bottom: 4px solid var(--gold); border-radius: 10px; padding: 1.25rem 1.5rem 1.15rem; margin-bottom: 1rem;
+  animation: rise .6s both;}
+.ll-hero h1 {margin: 0; font-size: 2rem; font-weight: 900; color: var(--gold); padding: 0; letter-spacing: -.02em; position: relative;}
+.ll-hero h1 span {color: #fff3d6;}
+.ll-hero p {margin: .35rem 0 0 0; color: var(--ink); font-size: .95rem; position: relative; max-width: 70%;}
 .ll-ecg {position: absolute; right: 1rem; top: .5rem; width: 36%; height: 70px; opacity: .95;}
 .ll-ecg path {fill: none; stroke-linecap: round; stroke-linejoin: round; stroke-width: 2.6;}
-.ll-ecg .trail {stroke: var(--line);}
-.ll-ecg .pulse {stroke: var(--mint); stroke-dasharray: 22 78; animation: beat 2.4s linear infinite; filter: drop-shadow(0 0 4px var(--mint));}
-.ll-pill {display: inline-block; padding: .1rem .65rem; border-radius: 999px; font-size: .74rem; font-weight: 800;
-  text-transform: uppercase; letter-spacing: .05em; background: var(--mint); color: var(--base); margin-right: .35rem;}
-.ll-pill.ghost {background: transparent; color: var(--mint); border: 1px solid var(--mint);}
-.ll-pill.alert {background: var(--coral); color: #fff;}
+.ll-ecg .trail {stroke: #9a2a48;}
+.ll-ecg .pulse {stroke: var(--gold); stroke-dasharray: 22 78; animation: beat 2.4s linear infinite; filter: drop-shadow(0 0 4px var(--gold));}
+.ll-pill {display: inline-block; padding: .1rem .7rem; border-radius: 999px; font-size: .74rem; font-weight: 800;
+  text-transform: uppercase; letter-spacing: .05em; background: var(--gold); color: #3a0a14; margin-right: .35rem;}
+.ll-pill.ghost {background: rgba(0,0,0,.25); color: var(--ink); border: 1px solid var(--line);}
+.ll-pill.alert {background: var(--rose); color: #3a0a14;}
 .ll-live::before {content: ""; display: inline-block; width: .55rem; height: .55rem; border-radius: 50%;
-  background: var(--coral); margin-right: .4rem; animation: blink 1.2s infinite;}
+  background: var(--rose); margin-right: .4rem; animation: blink 1.2s infinite;}
 
-.ll-note {border-left: 6px solid var(--coral); background: var(--surf); color: var(--ink); padding: .65rem .9rem;
-  border-radius: 4px; margin: .4rem 0; font-size: .93rem; animation: rise .5s both;}
-.ll-note b {color: var(--coral);}
-.ll-note.mint {border-left-color: var(--mint);}
-.ll-note.mint b {color: var(--mint);}
+.ll-note {border-left: 6px solid var(--rose); background: var(--surf); color: var(--ink); padding: .65rem .9rem;
+  border-radius: 6px; margin: .4rem 0; font-size: .93rem; animation: rise .5s both;}
+.ll-note b {color: var(--rose);}
 
-.ll-story {background: #ffffff; color: #06182b; border-radius: 10px; padding: 1rem 1.2rem; margin: .4rem 0 1rem;
-  border-left: 8px solid var(--mint); animation: rise .6s both;}
-.ll-story-tag {font-size: .72rem; font-weight: 900; letter-spacing: .12em; text-transform: uppercase; color: #e8432f; margin-bottom: .25rem;}
+.ll-story {background: #f8e6d4; color: #4a0a1e; border-radius: 12px; padding: 1rem 1.2rem; margin: .4rem 0 1rem;
+  border-left: 8px solid var(--gold); animation: rise .6s both;}
+.ll-story-tag {font-size: .72rem; font-weight: 900; letter-spacing: .12em; text-transform: uppercase; color: #b3243c; margin-bottom: .25rem;}
 .ll-story p {margin: 0; font-size: 1.04rem; line-height: 1.6; font-weight: 500;}
 .ll-s {opacity: 0; animation: fadein .7s forwards;}
 
-.ll-chapter {background: var(--surf); border: 1px solid var(--line); border-left: 8px solid var(--mint); border-radius: 10px;
+.ll-cast {display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: .7rem; margin: .4rem 0 1rem;}
+.ll-duel {background: var(--surf); border: 1px solid var(--line); border-radius: 12px; padding: .8rem .9rem; text-align: center;
+  animation: rise .6s both; transition: transform .18s, border-color .18s;}
+.ll-duel:hover {transform: translateY(-4px); border-color: var(--gold);}
+.ll-duel-tag {font-size: .68rem; font-weight: 900; letter-spacing: .12em; text-transform: uppercase; color: var(--mute);}
+.ll-duel .hero {font-size: 1.15rem; font-weight: 900; color: var(--gold); margin-top: .2rem;}
+.ll-duel .vs {font-size: .68rem; color: var(--mute); text-transform: uppercase; letter-spacing: .15em; margin: .1rem 0;}
+.ll-duel .rival {font-size: .95rem; font-weight: 700; color: var(--rose);}
+.ll-duel .job {font-size: .78rem; color: var(--ink); margin-top: .4rem; opacity: .85;}
+
+.ll-chapter {background: var(--surf); border: 1px solid var(--line); border-left: 8px solid var(--gold); border-radius: 12px;
   padding: .9rem 1.2rem; margin: .5rem 0; position: relative; overflow: hidden; animation: rise .5s both;}
-.ll-chapter.cut {border-left-color: var(--coral);}
-.ll-chapter .ll-num {position: absolute; right: 1rem; top: -.2rem; font-size: 3.4rem; font-weight: 900; color: rgba(234,244,255,.07);}
-.ll-chapter h4 {margin: 0 0 .3rem 0; color: #fff; padding: 0;}
-.ll-chapter p {margin: 0; line-height: 1.6; color: var(--ink);}
+.ll-chapter.cut {border-left-color: var(--rose);}
+.ll-chapter .ll-num {position: absolute; right: 1rem; top: -.2rem; font-size: 3.4rem; font-weight: 900; color: rgba(248,230,212,.07);}
+.ll-chapter h4 {margin: 0 0 .4rem 0; color: var(--ink); padding: 0; font-size: 1.25rem;}
+.ll-beat {line-height: 1.55; color: var(--ink); margin: .25rem 0; opacity: 0; animation: slide .6s forwards;}
+.ll-tag {display: inline-block; min-width: 7.2rem; margin-right: .6rem; font-size: .68rem; font-weight: 900; letter-spacing: .1em;
+  text-transform: uppercase; color: var(--gold);}
+.ll-beat:last-child {font-weight: 800; border-top: 1px dashed var(--line); padding-top: .35rem; margin-top: .45rem;}
+.ll-meters {display: flex; gap: 1.2rem; margin: .2rem 0 .5rem; flex-wrap: wrap;}
+.ll-meter {flex: 1; min-width: 180px; font-size: .74rem; color: var(--mute); text-transform: uppercase; letter-spacing: .05em;}
+.ll-meter b {color: var(--ink);}
+.ll-track {height: 8px; border-radius: 999px; background: rgba(0,0,0,.35); overflow: hidden; margin-top: .2rem;}
+.ll-track i {display: block; height: 100%; border-radius: 999px; background: linear-gradient(90deg, #8e1f3a, var(--gold));
+  animation: grow 1.1s ease-out both;}
 
 .ll-timeline {display: flex; justify-content: space-between; position: relative; margin: .6rem 0 1rem; padding-top: .2rem;}
-.ll-timeline::before {content: ""; position: absolute; left: 4%; right: 4%; top: 1.15rem; height: 3px; background: var(--mint);
-  transform-origin: left; animation: draw 1.4s ease-out both; opacity: .5;}
-.ll-ch {position: relative; flex: 1; text-align: center; animation: rise .5s both;}
+.ll-timeline::before {content: ""; position: absolute; left: 4%; right: 4%; top: 1.15rem; height: 3px; background: var(--line);}
+.ll-timeline::after {content: ""; position: absolute; left: 4%; top: 1.15rem; height: 3px; background: var(--gold);
+  width: calc(92% * var(--p, 1)); animation: grow 1.2s ease-out both;}
+.ll-ch {position: relative; z-index: 1; flex: 1; text-align: center; animation: rise .5s both;}
 .ll-ch .dot {display: inline-block; width: 2rem; height: 2rem; line-height: 2rem; border-radius: 50%; font-weight: 900;
-  background: var(--mint); color: var(--base); border: 3px solid var(--base);}
-.ll-ch.cut .dot {background: var(--coral); color: #fff;}
+  background: var(--gold); color: #3a0a14; border: 3px solid var(--base);}
+.ll-ch.cut .dot {background: var(--rose);}
 .ll-ch.now .dot {animation: glow 1.4s infinite; transform: scale(1.25);}
 .ll-ch .lab {display: block; font-size: .72rem; color: var(--mute); margin-top: .2rem;}
-.ll-ch.now .lab {color: #fff; font-weight: 800;}
-@media (prefers-reduced-motion: reduce) {* {animation: none !important; transition: none !important;} .ll-s {opacity: 1;}}
+.ll-ch.now .lab {color: var(--ink); font-weight: 800;}
+@media (prefers-reduced-motion: reduce) {* {animation: none !important; transition: none !important;} .ll-s, .ll-beat {opacity: 1;}}
 </style>""", unsafe_allow_html=True)
 
 
@@ -276,7 +299,7 @@ def day_picker(label, key, allow_plain=True, max_day=7):
     return dict(options)[pick]
 
 
-PALETTE = [H.COLORS["mint"], H.COLORS["coral"], "#eaf4ff", H.COLORS["steel"]]  # mint, coral, then white and steel
+PALETTE = [H.COLORS["gold"], H.COLORS["rose"], H.COLORS["ink"], H.COLORS["steel"]]  # gold, rose, then cream and steel
 
 
 def bar(df, **kw):
@@ -395,6 +418,9 @@ def welcome():
 def page_overview(case):
     with friendly_errors("the overview"):
         st.markdown(H.story_card_html(H.case_story(case), 0.7, "Chapter 0 · the situation"), unsafe_allow_html=True)
+        st.markdown("#### The cast")
+        st.caption("Four duels will be fought this week. The exact method on the left, the tempting shortcut on the right.")
+        st.markdown(H.cast_html(), unsafe_allow_html=True)
         c = st.columns(5)
         c[0].metric("Truck capacity W", f"{case.capacity:,}")
         c[1].metric("Crates", f"{len(case.crates):,}")
@@ -565,22 +591,19 @@ def story_player(case, primary, baseline, diffs):
     for k, (p, b, x) in enumerate(zip(primary.days, baseline.days, diffs)):
         with stage.container():
             st.markdown(H.timeline_html(primary.days, active=p.day), unsafe_allow_html=True)
-            sentences = H.day_story(p, b, x, case)
-            st.markdown(H.chapter_html(p, sentences, step=max(0.3, min(0.9, wait / (len(sentences) + 1)))),
-                        unsafe_allow_html=True)
+            beats = H.day_beats(p, b, x, case)
+            st.markdown(H.chapter_html(p, beats, step=max(0.3, min(0.9, wait / (len(beats) + 1))),
+                                       dmg=H.damage(p, case)), unsafe_allow_html=True)
             render_map(case, p.day, p.route, p.fewest, "cheapest (Dijkstra)")
         progress.progress((k + 1) / len(primary.days), text=f"Day {p.day} of {len(primary.days)} · {p.event}")
         time.sleep(wait)
     progress.progress(1.0, text="The week is over.")
-    mp = primary.measures()
-    st.markdown(H.story_card_html([f"Seven days later: {mp['trips']} trips made, {mp['cargo_value']:,} of cargo value "
-                                   f"delivered, {mp['alarms_answered']:,} alarms answered.",
-                                   "Every route used open roads, every load fit the truck, every alarm was answered "
-                                   "most-urgent-first."], 0.8, "Epilogue"), unsafe_allow_html=True)
+    st.markdown(H.story_card_html(H.epilogue_lines(primary, baseline, diffs), 0.8, "Epilogue · the moral"),
+                unsafe_allow_html=True)
 
 
 def day_detail(case, p, b, x):
-    st.markdown(H.chapter_html(p, H.day_story(p, b, x, case), 0.35), unsafe_allow_html=True)
+    st.markdown(H.chapter_html(p, H.day_beats(p, b, x, case), 0.35, dmg=H.damage(p, case)), unsafe_allow_html=True)
     st.markdown(f"**Day {p.day} · {p.event}** — {p.changes}")
     c = st.columns(4)
     c[0].metric("Destination", f"loc {p.target}", help=H.LOC_TYPES.get(p.target_type, p.target_type))
@@ -903,7 +926,7 @@ def explore_alarms(case, src, sig):
         st.caption("Only one release tick: nothing to scrub.")
     st.markdown("#### Backlog over time")
     try:
-        st.line_chart(H.backlog_series(r["stream"], r["dispatch"]), color=H.COLORS["coral"])
+        st.line_chart(H.backlog_series(r["stream"], r["dispatch"]), color=H.COLORS["rose"])
     except TypeError:
         st.line_chart(H.backlog_series(r["stream"], r["dispatch"]))
     a, b = st.columns(2)
